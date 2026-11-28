@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 )
 
 // Save godoc
@@ -23,6 +24,10 @@ import (
 // @Success      500  {object}  dto.ErrorResponse
 // @Router       /api/skins/ [post]
 func (h *SkinHandler) Save(ctx fiber.Ctx) error {
+	name, ok := ctx.Locals("name").(string)
+	if !ok || !regexp.MustCompile(`^[A-Za-z0-9_]{3,16}$`).MatchString(name) {
+		return ctx.Status(400).JSON(fiber.Map{"error": "Некорректный ник"})
+	}
 	formFile, err := ctx.FormFile(FORM_FILE_NAME)
 	if err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -34,6 +39,9 @@ func (h *SkinHandler) Save(ctx fiber.Ctx) error {
 		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": "Разрешенный формат только png",
 		})
+	}
+	if formFile.Size > 1024*1024 {
+		return ctx.Status(400).JSON(fiber.Map{"error": "Размер скина не должен превышать 1 МБ"})
 	}
 
 	tmpFile, err := os.CreateTemp("", "upload_skin_*.png")
@@ -59,6 +67,13 @@ func (h *SkinHandler) Save(ctx fiber.Ctx) error {
 	}
 	defer file.Close()
 
+	imageConfig, err := png.DecodeConfig(file)
+	if err != nil || imageConfig.Width != 64 || (imageConfig.Height != 32 && imageConfig.Height != 64) {
+		return ctx.Status(400).JSON(fiber.Map{"error": "Размер скина: 64x32 или 64x64 пикселя"})
+	}
+	if _, err := file.Seek(0, 0); err != nil {
+		return ctx.SendStatus(500)
+	}
 	img, err := png.Decode(file)
 	if err != nil {
 		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{
@@ -67,7 +82,7 @@ func (h *SkinHandler) Save(ctx fiber.Ctx) error {
 	}
 
 	bounds := img.Bounds()
-	if bounds.Dx() > 64 || bounds.Dy() > 64 {
+	if bounds.Dx() != 64 || (bounds.Dy() != 32 && bounds.Dy() != 64) {
 		return ctx.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": "Изображение должно быть размером 64x64 или 64х32 пикселей",
 		})

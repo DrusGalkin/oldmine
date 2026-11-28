@@ -4,4 +4,9 @@ tmp
 node_modules
 dist-electron
 .vscode
+.env
+.env.*
+!.env.example
+frontend/dist/
+frontend/preview.png
 

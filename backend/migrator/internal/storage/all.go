@@ -62,6 +62,19 @@ var AllMigrations = []*models.Migration{
 				);`,
 		`drop table cloaks;`,
 	),
+	setMigration("website_payments",
+		`CREATE UNIQUE INDEX IF NOT EXISTS users_name_unique ON users (lower(name));
+		CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
+		CREATE UNIQUE INDEX IF NOT EXISTS paid_for_user_unique ON paid_for (user_id);
+		CREATE TABLE IF NOT EXISTS payment_orders (
+		 id UUID PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+		 amount NUMERIC(8,2) NOT NULL CHECK(amount>0), provider_id TEXT UNIQUE,
+		 status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','succeeded','canceled')),
+		 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		);
+		CREATE UNIQUE INDEX IF NOT EXISTS payment_pending_user ON payment_orders(user_id) WHERE status='pending';`,
+		`DROP TABLE payment_orders; DROP INDEX paid_for_user_unique; DROP INDEX users_email_unique; DROP INDEX users_name_unique;`,
+	),
 }
 
 func setMigration(version string, codes ...SQL) *models.Migration {

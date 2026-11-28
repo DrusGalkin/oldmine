@@ -4,10 +4,10 @@ import (
 	"auth/internal/models"
 	"auth/internal/repository"
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/DrusGalkin/libs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
-	"libs"
 	"testing"
 	"time"
 )

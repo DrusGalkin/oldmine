@@ -4,6 +4,7 @@ import (
 	"auth/internal/dto"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/session"
+	"strings"
 )
 
 // Login godoc
@@ -29,10 +30,10 @@ func (h *AuthHandler) Login(c fiber.Ctx) error {
 		})
 	}
 
-	user, err := h.repo.GetUser(req.Email, req.Password)
+	user, err := h.repo.GetUser(strings.ToLower(strings.TrimSpace(req.Email)), req.Password)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": err.Error(),
+			"error": "Неверная почта или пароль",
 		})
 	}
 

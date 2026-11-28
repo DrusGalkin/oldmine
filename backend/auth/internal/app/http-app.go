@@ -2,6 +2,7 @@ package app
 
 import (
 	"auth/internal/config"
+	"auth/internal/payment"
 	"auth/internal/repository"
 	"auth/internal/transport/http"
 	"auth/internal/transport/http/handler"
@@ -26,5 +27,6 @@ func HTTPLoad(db *sql.DB, rdb fiber.Storage, log *zap.Logger, cfg *config.Config
 		hd,
 		rdb,
 		cfg,
+		payment.New(db),
 	), repo
 }

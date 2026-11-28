@@ -26,7 +26,7 @@ func (a *AuthMiddleware) Authenticate() fiber.Handler {
 
 		res := a.grpcClient.CheckAuth(sess)
 
-		if res == nil {
+		if res == nil || !res.Auth {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"error": "(Auth) Неавторизован",
 			})
