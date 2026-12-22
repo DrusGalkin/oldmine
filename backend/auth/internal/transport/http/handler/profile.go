@@ -19,17 +19,23 @@ import (
 // @Router       /api/auth/profile [get]
 func (h *AuthHandler) Profile(c fiber.Ctx) error {
 	sess := session.FromContext(c)
-	paid, err := h.repo.PaymentVerification(c.Context(), int64(sess.Get("id").(int)))
+	id := sess.Get("id").(int)
+	paid, err := h.repo.PaymentVerification(c.Context(), int64(id))
 	if err != nil {
 		return c.Status(503).JSON(fiber.Map{"error": "Не удалось проверить доступ"})
 	}
+	admin, err := h.repo.IsAdmin(c.Context(), int64(id))
+	if err != nil {
+		return c.Status(503).JSON(fiber.Map{"error": "Не удалось проверить права аккаунта"})
+	}
 	sess.Set("pay", paid)
+	sess.Set("admin", admin)
 	return c.JSON(dto.User{
-		ID:        sess.Get("id").(int),
+		ID:        id,
 		Name:      sess.Get("name").(string),
 		Email:     sess.Get("email").(string),
 		Payment:   paid,
-		Admin:     sess.Get("admin").(bool),
+		Admin:     admin,
 		CreatedAt: sess.Get("created_at").(time.Time),
 	})
 }

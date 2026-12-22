@@ -2,6 +2,7 @@ package app
 
 import (
 	"auth/internal/config"
+	"auth/internal/launchercatalog"
 	"auth/internal/payment"
 	"auth/internal/repository"
 	"auth/internal/transport/http"
@@ -28,5 +29,6 @@ func HTTPLoad(db *sql.DB, rdb fiber.Storage, log *zap.Logger, cfg *config.Config
 		rdb,
 		cfg,
 		payment.New(db),
+		launchercatalog.New(db, repo),
 	), repo
 }

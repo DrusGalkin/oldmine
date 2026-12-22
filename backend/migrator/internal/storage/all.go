@@ -75,6 +75,33 @@ var AllMigrations = []*models.Migration{
 		CREATE UNIQUE INDEX IF NOT EXISTS payment_pending_user ON payment_orders(user_id) WHERE status='pending';`,
 		`DROP TABLE payment_orders; DROP INDEX paid_for_user_unique; DROP INDEX users_email_unique; DROP INDEX users_name_unique;`,
 	),
+	setMigration("launcher_servers",
+		`DO $$
+		BEGIN
+			IF to_regclass('launcher_servers') IS NULL THEN
+				CREATE TABLE launcher_servers (
+					id SERIAL PRIMARY KEY,
+					name VARCHAR(80) NOT NULL,
+					description VARCHAR(300) NOT NULL DEFAULT '',
+					address VARCHAR(260) NOT NULL DEFAULT '',
+					repository VARCHAR(200) NOT NULL,
+					branch VARCHAR(64) NOT NULL,
+					version VARCHAR(40) NOT NULL,
+					java_major INTEGER NOT NULL CHECK (java_major BETWEEN 8 AND 99),
+					enabled BOOLEAN NOT NULL DEFAULT TRUE
+				);
+				INSERT INTO launcher_servers (name, repository, branch, version, java_major)
+				VALUES ('Vanilla 1.4.7', 'https://github.com/DrusGalkin/oldmine', 'vanila-1.4.7', '1.4.7', 8);
+			END IF;
+		END $$;`,
+		`DROP TABLE launcher_servers;`,
+	),
+	setMigration("minecraft_moderators",
+		`CREATE TABLE IF NOT EXISTS minecraft_moderators (
+			user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+		);`,
+		`DROP TABLE minecraft_moderators;`,
+	),
 }
 
 func setMigration(version string, codes ...SQL) *models.Migration {

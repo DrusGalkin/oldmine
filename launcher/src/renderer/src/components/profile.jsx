@@ -1,289 +1,114 @@
-import {useEffect, useRef, useState} from 'react'
-import {profile} from '../api/auth'
-import Loader from './loader'
-import {deleteSkin, SKIN_FORM_FILE_NAME, getSkin, getSkinPath, saveSkin} from '../api/skins'
-import skin from '../assets/images/default.png'
-import {ReactSkinview3d} from 'react-skinview3d'
-import {Button, Icon, Setting} from './nav'
-import {ERROR, SUCCESS} from './message'
-import {CLOAK_FORM_FILE_NAME, deleteCloak, getCloak, saveCloak} from "../api/cloaks";
+import { useEffect, useState } from 'react'
+import { ReactSkinview3d } from 'react-skinview3d'
+import { request } from '../api/backend'
+import defaultSkin from '../assets/images/default.png'
 
-export default function Profile({showMessage}) {
-    const fileInputRef = useRef(null)
-    const [file, setFile] = useState(null)
-    const [loading, setLoading] = useState(true)
-    const [isCloak, setCloak] = useState(false)
-    const [user, setUser] = useState({
-        name: '',
-        created_at: '',
-        id: 0,
-        admin: false,
-        payment: false,
-        email: '',
-        skin_path: ''
-    })
+async function loadCosmetic(kind, { id, name }, saved = false) {
+  try {
+    if (!saved && !(await request(`${kind}/${id}`)).path) return null
+    return await request(`${kind}/uploads/${encodeURIComponent(name)}.png`)
+  } catch (error) {
+    if (error.status === 404) return null
+    throw error
+  }
+}
 
-    async function loadSkin(id) {
+export default function Profile({ user, onLogout, signingOut, onExpired }) {
+  const [assets, setAssets] = useState({})
+  const [kind, setKind] = useState('skins')
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState(null)
+  const cloak = kind === 'cloaks'
+
+  useEffect(() => {
+    let ignore = false
+    for (const item of ['skins', 'cloaks']) {
+      loadCosmetic(item, user).then(asset => {
+        if (!ignore) setAssets(previous => ({ ...previous, [item]: asset }))
+      }).catch(error => {
+        if (!ignore) {
+          setAssets(previous => ({ ...previous, [item]: null }))
+          setFeedback({ error: true, text: error.message })
+        }
+      })
+    }
+    return () => { ignore = true }
+  }, [user])
+
+  async function update(file) {
+    setFeedback(null)
+    if (file && (!/\.png$/i.test(file.name) || file.size > 1024 * 1024)) {
+      setFeedback({ error: true, text: 'Выберите PNG размером до 1 МБ.' })
+      return
+    }
+
+    setBusy(true)
+    try {
+      if (file) {
+        await request(`${kind}/`, 'POST', { bytes: await file.arrayBuffer() })
+      } else {
+        await request(`${kind}/${user.id}`, 'DELETE')
+      }
+      if (file) {
         try {
-            setLoading(true)
-            const response = await getSkinPath(id)
-            setUser(prevUser => ({
-                ...prevUser,
-                skin_path: response?.data?.path
-            }))
-        } catch (error) {
-            showMessage(
-                "Ошибка загрузки скина, попробуйте перезагрузить лаунчер",
-                ERROR
-            )
-        } finally {
-            setLoading(false)
+          const asset = await loadCosmetic(kind, user, true)
+          if (!asset) throw new Error('Изображение пока недоступно.')
+          setAssets(previous => ({ ...previous, [kind]: asset }))
+          setFeedback({ text: 'Изображение сохранено.' })
+        } catch {
+          setFeedback({ text: 'Изображение сохранено. Предпросмотр пока недоступен. Обновите профиль.' })
         }
+      } else {
+        setAssets(previous => ({ ...previous, [kind]: null }))
+        setFeedback({ text: 'Изображение удалено.' })
+      }
+    } catch (error) {
+      if (error.status === 401) onExpired()
+      else setFeedback({ error: true, text: error.message })
+    } finally {
+      setBusy(false)
     }
+  }
 
-    const handleButtonClick = () => {
-        fileInputRef.current.click()
-    }
-
-    const handleFileChange = async (e) => {
-        const files = e.target.files
-        const fileName  = isCloak ? CLOAK_FORM_FILE_NAME : SKIN_FORM_FILE_NAME
-        console.log(fileName)
-        const formData = new FormData()
-        formData.append(fileName, files[0])
-        setFile(formData)
-    }
-
-    const handleDeleteCloak = async (e) => {
-        e.preventDefault()
-        try {
-            await deleteCloak(user.id)
-            showMessage(
-                "Плащ удален",
-                SUCCESS
-            )
-        } catch (error) {
-            showMessage(
-                "Ошибка удаления плаща!",
-                ERROR
-            )
-        } finally {
-            setCloak(true)
-        }
-    }
-
-
-    const handleDeleteSkin = async (e) => {
-        e.preventDefault()
-        try {
-            await deleteSkin(user.id)
-            setUser(prevUser => ({
-                ...prevUser,
-                skin_path: skin
-            }))
-
-            showMessage(
-                "Скин удален",
-                SUCCESS
-            )
-        } catch (error) {
-            showMessage(
-                "Ошибка удаления скина!",
-                ERROR
-            )
-        } finally {
-            setCloak(true)
-        }
-    }
-
-    const handleDelete = (e) => {
-        if (isCloak) return handleDeleteCloak(e)
-        return handleDeleteSkin(e)
-    }
-
-    const uploadSkin = async () => {
-        try {
-            setLoading(true)
-            const message = await saveSkin(file)
-            showMessage(
-                "Скин установлен! Он появится через 5-10 минут, или перезагрузите лаунчер",
-                SUCCESS
-            )
-        } catch (error) {
-            showMessage(
-                'Ошибка обновления скина! Убедитесь что файл имеет разрешение 64x64 или 64x32',
-                ERROR
-            )
-        } finally {
-            setFile(null)
-            setLoading(false)
-        }
-    }
-
-    async function loadProfile() {
-        try {
-            setLoading(true)
-            const response = await profile()
-            setUser({
-                name: response?.data?.name,
-                created_at: response?.data?.created_at,
-                id: response?.data?.id,
-                admin: response?.data?.admin,
-                payment: response?.data?.payment,
-                email: response?.data?.email,
-                skin_path: '',
-            })
-            await loadSkin(response?.data?.id)
-        } catch (err) {
-            showMessage(
-                "Ошибка получения данных профиля!!!",
-                ERROR
-            )
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    const uploadFileManager = () => {
-        if (!isCloak) {
-            if (file === null) {
-                return <Button
-                    children={
-                        user.skin_path !== '' || user.skin_path === skin
-                            ? 'Установить скин'
-                            : 'Обновить скин'
-                    }
-                    onClick={handleButtonClick}
-                    width={400}/>
-            } else {
-                return <Button
-                    children={'Сохранить скин'}
-                    onClick={uploadSkin}
-                    width={400}/>
-            }
-        } else {
-            if (file === null) {
-                return <Button
-                    children={
-                        user.skin_path !== '' || user.skin_path === skin
-                            ? 'Установить плащ'
-                            : 'Обновить плащ'
-                    }
-                    onClick={handleButtonClick}
-                    width={400}/>
-            } else {
-                return <Button
-                    children={'Сохранить плащ'}
-                    onClick={uploadCloak}
-                    width={400}/>
-            }
-        }
-    }
-
-    const uploadCloak = async () => {
-        if (!file) {
-            showMessage("Файл не выбран!", ERROR)
-            return
-        }
-
-        try {
-            setLoading(true)
-            const message = await saveCloak(file)
-            showMessage(
-                message,
-                SUCCESS
-            )
-        } catch (error) {
-            console.log(error)
-            showMessage(
-                'Ошибка обновления плаща! Убедитесь что файл имеет разрешение 64x32 или 22x17',
-                ERROR
-            )
-        } finally {
-            setFile(null)
-            setLoading(false)
-            setCloak(false)
-        }
-    }
-
-
-    const handlerChooseTypeFile = (e) => {
-        setCloak(!isCloak)
-        if (file !== null) {
-            setFile(null)
-        }
-    }
-
-    useEffect(() => {
-        loadProfile()
-    }, [])
-
-    if (loading) return (
-        <div className="w-[468px] h-[236px] flex justify-center items-center">
-            <Loader/>
+  const controlsDisabled = busy || signingOut
+  return (
+    <section className="panel stack" aria-labelledby="profile-title">
+      <div className="profile-heading">
+        <div>
+          <h2 id="profile-title">{user.name}</h2>
+          <p>{user.email}</p>
         </div>
-    )
-    else return (
-        <div className="w-[400px] relative p-4">
-            <h1 className="text-white text-[15px] gap-2 flex justify-end items-end text-outline-thin font-['Minecraft']">
-
-        <span
-            className={
-                user.admin
-                    ? 'text-[20px] text-red-500'
-                    : 'text-[20px] text-yellow-300'}>
-            {user.name}
-          </span>
-            </h1>
-            <div className="bg-gray-50 p-2 shadow-black">
-
-                <div className="p-2 skin">
-                    <ReactSkinview3d
-                        skinUrl={
-                            user.skin_path === '' || user.skin_path === skin
-                                ?
-                                skin
-                                :
-                                getSkin(user.name)
-                        }
-                        capeUrl={getCloak(user.name)}
-                        className="z-500"
-                        height="350"
-                        width="350"
-                    />
-                </div>
-
-                <div className="flex w-full gap-2 mt-2">
-
-
-                    {
-                        uploadFileManager()
-                    }
-
-
-                    {
-                        (user?.payment || user?.admin)
-                            ? (<Setting onClick={handlerChooseTypeFile}/>)
-                            : null
-                    }
-
-
-                    {
-                        (user.skin_path !== '' & user.skin_path !== skin)
-                            ? (<Icon onClick={handleDelete}/>)
-                            : null
-                    }
-                </div>
-            </div>
-
-            <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                style={{display: 'none'}}
-                accept=".png"
-            />
-
+        <button className="text-button" disabled={controlsDisabled} onClick={onLogout}>Выйти</button>
+      </div>
+      <div className="character" aria-label="Предпросмотр персонажа">
+        <ReactSkinview3d skinUrl={assets.skins || defaultSkin} capeUrl={assets.cloaks || undefined}
+          width={200} height={200} />
+      </div>
+      {(user.payment || user.admin) && (
+        <div className="actions">
+          <button className="button secondary" aria-pressed={!cloak} disabled={controlsDisabled}
+            onClick={() => { setKind('skins'); setFeedback(null) }}>Скин</button>
+          <button className="button secondary" aria-pressed={cloak} disabled={controlsDisabled}
+            onClick={() => { setKind('cloaks'); setFeedback(null) }}>Плащ</button>
         </div>
-    )
+      )}
+      <div className="actions">
+        <label className="button primary upload-button">
+          {busy ? 'Сохраняем…' : cloak ? 'Загрузить плащ' : 'Загрузить скин'}
+          <input type="file" accept=".png,image/png" disabled={controlsDisabled || assets[kind] === undefined}
+            onChange={event => {
+              const file = event.currentTarget.files[0]
+              event.currentTarget.value = ''
+              if (file) void update(file)
+            }} />
+        </label>
+        {assets[kind] && (
+          <button className="button secondary" disabled={controlsDisabled} onClick={() => update()}>
+            Удалить
+          </button>
+        )}
+      </div>
+      {feedback && <p role={feedback.error ? 'alert' : 'status'} className={feedback.error ? 'error' : ''}>{feedback.text}</p>}
+    </section>
+  )
 }

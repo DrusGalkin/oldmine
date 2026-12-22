@@ -4,8 +4,15 @@ import path from 'path';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
 import icon from '../../resources/icon.png?asset';
 import fs from 'fs';
-import { exec, spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
+import { promisify } from 'node:util';
 import os from 'os';
+import { registerBackend } from './backend';
+import { installClient } from './install-client';
+import { clientConfig } from './client-config';
+import { getServer, instancePath, loadServers } from './server-catalog';
+
+registerBackend();
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -15,6 +22,7 @@ function createWindow() {
     minHeight: 500,
     show: false,
     autoHideMenuBar: true,
+    backgroundColor: '#141713',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -61,23 +69,12 @@ ipcMain.handle('open-path', (_, folderPath) => {
   }
 });
 
-const getOriginalMinecraftPath = () => {
-  const platform = process.platform;
-  const home = app.getPath('home');
-
-  switch (platform) {
-    case 'win32':
-      return path.join(app.getPath('appData'), '.minecraft');
-    case 'darwin':
-      return path.join(home, 'Library', 'Application Support', 'minecraft');
-    default:
-      return path.join(home, '.minecraft');
-  }
-};
-
 const getAppDataPath = (appName = 'oldmine') => {
   return path.join(app.getPath('userData'), appName);
 };
+
+const getInstancePath = (server) => instancePath(getAppDataPath(), server);
+const getMinecraftPath = (server) => join(getInstancePath(server), '.minecraft');
 
 const initializeAppFolders = (appName = 'oldmine') => {
   const appDataPath = getAppDataPath(appName);
@@ -103,21 +100,23 @@ const initializeAppFolders = (appName = 'oldmine') => {
   return folders;
 };
 
-const checkJavaInstallation = () => {
-  return new Promise((resolve, reject) => {
-    exec('java -version', (error, stdout, stderr) => {
-      if (error) {
-        resolve({ installed: false, error: error.message });
-      } else {
-        const versionMatch = stderr.match(/version "(.*?)"/) || stdout.match(/version "(.*?)"/);
-        resolve({
-          installed: true,
-          version: versionMatch ? versionMatch[1] : 'unknown',
-          path: process.env.JAVA_HOME || ''
-        });
-      }
-    });
-  });
+const runExecutable = promisify(execFile);
+
+const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
+  const javaName = process.platform === 'win32' ? 'java.exe' : 'java';
+  const homes = [process.env.OLDMINE_JAVA_HOME, join(getAppDataPath(), 'runtime', `java${javaMajor}`), process.env.JAVA_HOME];
+  const candidates = [...homes.filter(Boolean).map(home => join(home, 'bin', javaName)), javaName];
+  for (const executable of candidates) {
+    try {
+      const { stdout, stderr } = await runExecutable(executable, ['-version'], { windowsHide: true, timeout: 5000 });
+      const version = `${stdout}\n${stderr}`.match(/version "([^"]+)"/)?.[1];
+      const major = version?.split('.')[version.startsWith('1.') ? 1 : 0];
+      if (Number(major) === javaMajor) return { installed: true, version, executable };
+    } catch {
+      // Try the next configured Java location.
+    }
+  }
+  return { installed: false, requiredVersion: javaMajor };
 };
 
 const getSystemInfo = () => {
@@ -175,29 +174,25 @@ const checkMinecraftFiles = (minecraftPath) => {
   };
 };
 
-const launchMinecraft = async (options = {}) => {
+const launchMinecraft = async (server, options = {}) => {
   const {
     username = 'Player',
-    version = '1.0.0',
     maxMemory = '1024M',
     minMemory = '512M',
     windowWidth = 854,
-    windowHeight = 480,
-    useCustomPath = false,
-    customPath = null
+    windowHeight = 480
   } = options;
 
-  const minecraftPath = useCustomPath && customPath ?
-    customPath :
-    getOriginalMinecraftPath();
+  const minecraftPath = getMinecraftPath(server);
+  const instance = getInstancePath(server);
 
   if (!fs.existsSync(minecraftPath)) {
     throw new Error(`Папка Minecraft не найдена: ${minecraftPath}`);
   }
 
-  const javaInfo = await checkJavaInstallation();
+  const javaInfo = await checkJavaInstallation(server.javaMajor);
   if (!javaInfo.installed) {
-    throw new Error('Java не установлена. Пожалуйста, установите Java Runtime Environment.');
+    return { success: false, javaRequired: javaInfo.requiredVersion };
   }
 
   const minecraftFiles = checkMinecraftFiles(minecraftPath);
@@ -222,6 +217,7 @@ const launchMinecraft = async (options = {}) => {
   const javaArgs = [
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
+    `-Duser.home=${instance}`,
     `-Djava.library.path=${path.join(minecraftPath, 'bin', 'natives')}`,
     '-cp',
     [
@@ -231,7 +227,8 @@ const launchMinecraft = async (options = {}) => {
       path.join(minecraftPath, 'bin', 'jinput.jar')
     ].join(process.platform === 'win32' ? ';' : ':'),
     'net.minecraft.client.Minecraft',
-    username
+    username,
+    '0'
   ];
 
   javaArgs.push(
@@ -242,20 +239,23 @@ const launchMinecraft = async (options = {}) => {
   console.log('Запуск Minecraft с аргументами:', javaArgs);
 
   return new Promise((resolve, reject) => {
-    const javaProcess = spawn('java', javaArgs, {
-      cwd: minecraftPath,
-      stdio: 'pipe',
-      detached: true,
-      env: { ...process.env }
-    });
-
-    javaProcess.stdout.on('data', (data) => {
-      console.log(`Minecraft stdout: ${data}`);
-    });
-
-    javaProcess.stderr.on('data', (data) => {
-      console.error(`Minecraft stderr: ${data}`);
-    });
+    const log = fs.openSync(join(minecraftPath, 'oldmine-launch.log'), 'a');
+    let javaProcess;
+    try {
+      // The legacy Windows client appends .minecraft to APPDATA for its saves and settings.
+      const env = process.platform !== 'win32'
+        ? process.env
+        : { ...process.env, APPDATA: instance };
+      javaProcess = spawn(javaInfo.executable, javaArgs, {
+        cwd: minecraftPath,
+        stdio: ['ignore', log, log],
+        detached: true,
+        windowsHide: true,
+        env
+      });
+    } finally {
+      fs.closeSync(log);
+    }
 
     javaProcess.on('close', (code) => {
       console.log(`Minecraft завершился с кодом: ${code}`);
@@ -266,18 +266,17 @@ const launchMinecraft = async (options = {}) => {
       reject(error);
     });
 
-    setTimeout(() => {
+    javaProcess.once('spawn', () => {
       javaProcess.unref();
-    }, 1000);
-
-    resolve({
-      success: true,
-      pid: javaProcess.pid,
-      minecraftPath,
-      username,
-      version,
-      javaInfo,
-      launchTime: new Date().toISOString()
+      resolve({
+        success: true,
+        pid: javaProcess.pid,
+        minecraftPath,
+        username,
+        version: server.version,
+        javaInfo,
+        launchTime: new Date().toISOString()
+      });
     });
   });
 };
@@ -312,21 +311,46 @@ ipcMain.handle('ping', () => {
   return 'pong';
 });
 
-ipcMain.handle('get-minecraft-path', () => {
-  const minecraftPath = getOriginalMinecraftPath();
+function getMinecraftStatus(server) {
+  const minecraftPath = getMinecraftPath(server);
   return {
+    serverId: server.id,
+    branch: server.branch,
+    version: server.version,
     path: minecraftPath,
     exists: fs.existsSync(minecraftPath),
     platform: process.platform,
     files: checkMinecraftFiles(minecraftPath)
   };
+}
+
+ipcMain.handle('get-launcher-servers', loadServers);
+ipcMain.handle('get-minecraft-path', (_, id) => getMinecraftStatus(getServer(id)));
+
+const installations = new Map();
+ipcMain.handle('install-minecraft-client', async (_, id, repair) => {
+  try {
+    const server = getServer(id);
+    const target = getMinecraftPath(server);
+    if (!installations.has(target)) {
+      installations.set(target, installClient(server, target, checkMinecraftFiles, repair === true)
+        .finally(() => installations.delete(target)));
+    }
+    await installations.get(target);
+    return getMinecraftStatus(server);
+  } catch (error) {
+    console.error('Не удалось установить клиент Oldmine:', error);
+    return { error: error.message === 'fetch failed' || error.name === 'TimeoutError'
+      ? 'Не удалось скачать клиент с GitHub. Проверьте подключение к интернету.'
+      : error.message };
+  }
 });
 
 ipcMain.handle('get-app-paths', () => {
   const appFolders = initializeAppFolders('oldmine');
   return {
     ...appFolders,
-    originalMinecraft: getOriginalMinecraftPath(),
+    originalMinecraft: getMinecraftPath(),
     javaHome: process.env.JAVA_HOME || '',
     temp: app.getPath('temp'),
     desktop: app.getPath('desktop'),
@@ -343,29 +367,28 @@ ipcMain.handle('check-java', async () => {
   return await checkJavaInstallation();
 });
 
-ipcMain.handle('launch-minecraft', async (_, options) => {
+ipcMain.handle('launch-minecraft', async (_, id, options) => {
   try {
-    return await launchMinecraft(options);
+    return await launchMinecraft(getServer(id), options);
   } catch (error) {
     console.error('Ошибка запуска Minecraft:', error);
     throw error;
   }
 });
 
-ipcMain.handle('open-folder', (_, folderPath) => {
-  if (fs.existsSync(folderPath)) {
-    shell.openPath(folderPath);
-    return { success: true, path: folderPath };
-  } else {
-    return { success: false, error: 'Папка не существует' };
+ipcMain.handle('open-folder', (_, id) => {
+  const minecraftPath = getMinecraftPath(getServer(id));
+  if (!fs.existsSync(minecraftPath)) {
+    return { success: false, error: 'Папка Minecraft не найдена' };
   }
+  return shell.openPath(minecraftPath).then(error => ({ success: !error, error }));
 });
 
 ipcMain.handle('select-folder', async () => {
   const result = await dialog.showOpenDialog({
     properties: ['openDirectory', 'createDirectory'],
     title: 'Выберите папку Minecraft',
-    defaultPath: getOriginalMinecraftPath()
+    defaultPath: getMinecraftPath()
   });
 
   if (!result.canceled && result.filePaths.length > 0) {
@@ -405,7 +428,7 @@ ipcMain.handle('load-config', () => {
           memory: { max: '1024M', min: '512M' },
           window: { width: 854, height: 480 },
           launchOptions: {},
-          lastPath: getOriginalMinecraftPath()
+          lastPath: getMinecraftPath()
         }
       };
     }

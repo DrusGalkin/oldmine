@@ -2,6 +2,7 @@ package http
 
 import (
 	"auth/internal/config"
+	"auth/internal/launchercatalog"
 	"auth/internal/payment"
 	"auth/internal/transport/http/handler"
 	"auth/internal/transport/http/middleware"
@@ -19,7 +20,7 @@ import (
 
 const COOKIE_NAME_SESSION = "session_id"
 
-func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *config.Config, pay *payment.Handler) *fiber.App {
+func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *config.Config, pay *payment.Handler, catalog *launchercatalog.Catalog) *fiber.App {
 	sessCfg := session.Config{
 		Storage:         rdb,
 		Extractor:       extractors.FromCookie(COOKIE_NAME_SESSION),
@@ -44,7 +45,6 @@ func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *co
 			ExposeHeaders:    []string{"Set-Cookie"},
 			MaxAge:           86400,
 		}),
-		session.New(sessCfg),
 		//encryptcookie.New(
 		//	encryptcookie.Config{
 		//		Key: base64.StdEncoding.
@@ -55,6 +55,8 @@ func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *co
 		//),
 	)
 
+	app.Get("/launcher/servers", catalog.Public)
+	app.Use(session.New(sessCfg))
 	app.Get("/swagger/*", swagger.HandlerDefault)
 	loginLimit := limiter.New(limiter.Config{Max: 10, Expiration: time.Minute,
 		LimitReached: func(c fiber.Ctx) error {
@@ -66,6 +68,10 @@ func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *co
 	app.Get("/logout", hd.Logout)
 	app.Get("/payment/config", pay.Config)
 	app.Post("/payment/webhook", pay.Webhook)
+	app.Get("/launcher/admin/servers", middleware.AuthMiddleware(), catalog.Admin, catalog.All)
+	app.Post("/launcher/admin/servers", middleware.AuthMiddleware(), catalog.Admin, catalog.Create)
+	app.Put("/launcher/admin/servers/:id", middleware.AuthMiddleware(), catalog.Admin, catalog.Update)
+	app.Delete("/launcher/admin/servers/:id", middleware.AuthMiddleware(), catalog.Admin, catalog.Delete)
 
 	auth := app.Use(middleware.AuthMiddleware())
 	{

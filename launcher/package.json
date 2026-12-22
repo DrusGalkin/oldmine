@@ -28,7 +28,8 @@
     "js-cookie": "^3.0.5",
     "react-awesome-reveal": "^4.3.1",
     "react-skinview3d": "^7.0.0",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@electron-toolkit/eslint-config": "^2.1.0",

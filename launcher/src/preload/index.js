@@ -9,11 +9,14 @@ if (process.contextIsolated) {
     contextBridge.exposeInMainWorld('api', api)
     contextBridge.exposeInMainWorld('electronAPI', {
       getAppPaths: () => ipcRenderer.invoke('get-app-paths'),
+      request: (request) => ipcRenderer.invoke('oldmine-api', request),
       getPath: (pathName) => ipcRenderer.invoke('get-path', pathName),
-      getMinecraftPath: () => ipcRenderer.invoke('get-minecraft-path'),
-      openFolder: (path) => ipcRenderer.invoke('open-folder', path),
+      getServers: () => ipcRenderer.invoke('get-launcher-servers'),
+      getMinecraftPath: (id) => ipcRenderer.invoke('get-minecraft-path', id),
+      installMinecraftClient: (id, repair = false) => ipcRenderer.invoke('install-minecraft-client', id, repair),
+      openFolder: (id) => ipcRenderer.invoke('open-folder', id),
 
-      launchMinecraft: (username) => ipcRenderer.invoke('launch-minecraft', username),
+      launchMinecraft: (id, options) => ipcRenderer.invoke('launch-minecraft', id, options),
       launchMinecraftDirect: (username) => ipcRenderer.invoke('launch-minecraft-direct', username),
 
       ping: () => ipcRenderer.send('ping')

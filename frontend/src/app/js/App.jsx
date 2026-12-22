@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import LauncherAdmin from "./LauncherAdmin";
 const api = async (path, options = {}) => {
   let res;
   try {
@@ -29,6 +30,7 @@ const normalize = (u) => ({
   name: u.name ?? u.Name,
   email: u.email ?? u.Email,
   payment: u.payment ?? u.Payment,
+  admin: u.admin ?? u.Admin,
 });
 function Icon({ name = "cube", size = 22 }) {
   const shapes = {
@@ -601,6 +603,7 @@ export default function App() {
                     ["overview", "user", "Обзор"],
                     ["access", "shield", "Доступ к серверу"],
                     ["skin", "skin", "Мой скин"],
+                    ...(user.admin ? [["launcher", "cube", "Серверы лаунчера"]] : []),
                   ].map(([id, icon, label]) => (
                     <button
                       className={tab === id ? "selected" : ""}
@@ -630,7 +633,9 @@ export default function App() {
                   </button>
                 </aside>
                 <div className="account-content">
-                  {tab === "overview" ? (
+                  {tab === "launcher" && user.admin ? (
+                    <LauncherAdmin api={api} />
+                  ) : tab === "overview" ? (
                     <>
                       <div className="eyebrow muted">С ВОЗВРАЩЕНИЕМ</div>
                       <h2>Привет, {user.name}!</h2>

@@ -1,65 +1,35 @@
 import { useState } from 'react'
-import { Button } from './nav'
 
-export default function Settings({setOpen, open, setOptions, options}) {
-  const [memory, setMemory] = useState({
-    maxMemory: options.maxMemory.replace(/[a-zA-Z]/g, ''),
-    minMemory: options.minMemory.replace(/[a-zA-Z]/g, ''),
-  })
+export default function Settings({ options, onSave }) {
+  const [error, setError] = useState('')
 
-  const savedMemory = (e) => {
-    e.preventDefault()
-    setOptions(
-      {
-        ...options,
-        maxMemory: memory.maxMemory + "M",
-        minMemory: memory.minMemory + "M",
-      })
-    localStorage.setItem('maxMemory', memory.maxMemory + "M")
-    localStorage.setItem('minMemory', memory.minMemory + "M")
-
-    setOpen(!open)
+  function submit(event) {
+    event.preventDefault()
+    const { minimum, maximum } = Object.fromEntries(new FormData(event.currentTarget))
+    if (Number(minimum) > Number(maximum)) {
+      setError('Минимум должен быть меньше максимума или равен ему.')
+      return
+    }
+    const memory = { minMemory: minimum + 'M', maxMemory: maximum + 'M' }
+    Object.entries(memory).forEach(([key, value]) => localStorage.setItem(key, value))
+    onSave(memory)
   }
 
   return (
-    <div className=' p-4 bg-emerald-50'>
-
-      <p
-        onClick={()=>setOpen(!open)}
-        className='font-[Minecraft] text-2xl transition hover:scale-102 hover:text-outline hover:text-yellow-300 cursor-pointer'>
-        {"<"}
-      </p>
-
-      <form
-        className='p-2 gap-4 bg-gray-100 border border-gray-200 flex flex-col'
-        onSubmit={savedMemory}>
-        <div className='flex gap-4'>
-          <label htmlFor="min">Мин</label>
-
-          <input
-            type="number"
-            id='min'
-            className='w-full border-b-gray-400 border-b-2 '
-            value={memory.minMemory}
-            onChange={(e) => setMemory({ ...memory, minMemory: e.target.value })}
-          />
+    <section className="panel stack" aria-labelledby="settings-title">
+      <h2 id="settings-title">Память Java</h2>
+      <form className="stack" onSubmit={submit}>
+        <div className="memory-fields">
+          <label>Минимум, МБ
+            <input type="number" name="minimum" min="1" required defaultValue={parseInt(options.minMemory, 10)} />
+          </label>
+          <label>Максимум, МБ
+            <input type="number" name="maximum" min="1" required defaultValue={parseInt(options.maxMemory, 10)} />
+          </label>
         </div>
-
-
-        <div className='flex gap-4'>
-          <label htmlFor="max">Макс</label>
-
-          <input
-            id='max'
-            className='w-full border-b-gray-400 border-b-2 '
-            type="number"
-            value={memory.maxMemory}
-            onChange={(e) => setMemory({ ...memory, maxMemory: e.target.value })}
-          />
-        </div>
-
-        <Button children={"Сохранить"}/>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="button primary">Сохранить</button>
       </form>
-    </div>
+    </section>
   )
 }
