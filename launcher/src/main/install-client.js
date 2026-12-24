@@ -1,5 +1,5 @@
-import { constants, createWriteStream } from 'node:fs'
-import { copyFile, lstat, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises'
+import { createWriteStream } from 'node:fs'
+import { copyFile, readFile, writeFile, lstat, mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -19,9 +19,9 @@ async function folderExists(path) {
   return Boolean(entry)
 }
 
-async function downloadArchive(repository, branch, path) {
+async function downloadArchive(repository, commit, path) {
   const project = new URL(repository).pathname
-  const url = `https://codeload.github.com${project}/zip/refs/heads/${encodeURIComponent(branch)}`
+  const url = `https://codeload.github.com${project}/zip/${commit}`
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(600000) })
   if (!response.ok || !response.body) throw new Error(`GitHub вернул HTTP ${response.status}.`)
 
@@ -38,6 +38,7 @@ async function downloadArchive(repository, branch, path) {
 
 async function extractClient(archive, target) {
   const zip = await yauzl.openPromise(archive, { strictFileNames: true })
+  const files = []
   let extracted = 0
   try {
     for await (const entry of zip.eachEntry()) {
@@ -46,6 +47,8 @@ async function extractClient(archive, target) {
       const relativePath = parts.join('/').toLowerCase()
       if (privateFiles.has(relativePath) || parts[0].toLowerCase() === 'crash-reports' || archivedLogs.test(relativePath)) continue
 
+      if (/^(saves|screenshots|stats|nodus|\.oldmine)(\/|$)/.test(relativePath)) continue
+      if (relativePath === '.oldmine-managed' || relativePath === '.oldmine-revision' || relativePath.endsWith('.lck')) continue
       const fileType = (entry.externalFileAttributes >>> 16) & 0o170000
       if (fileType && fileType !== 0o100000) throw new Error('Архив содержит специальный файл.')
       if (parts.some(part => !part || /[:*?"<>|\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) {
@@ -54,6 +57,7 @@ async function extractClient(archive, target) {
       extracted += entry.uncompressedSize
       if (extracted > maxExtractedBytes) throw new Error('Распакованный клиент слишком большой.')
 
+      if (managed.test(parts.join('/'))) files.push(parts.join('/'))
       const output = join(target, ...parts)
       await mkdir(dirname(output), { recursive: true })
       await pipeline(await zip.openReadStreamPromise(entry), createWriteStream(output, { flags: 'wx' }))
@@ -61,45 +65,92 @@ async function extractClient(archive, target) {
   } finally {
     zip.close()
   }
+  return files
 }
 
-async function restoreMissing(source, target) {
+const revisionFile = '.oldmine-revision'
+const managed = /^(bin|lib|icons|licenses|client-src|mods|coremods|resources)\/|^client\.(sh|bat)$/i
+
+async function preserveProfile(source, destination, previous, prefix = '') {
   for (const entry of await readdir(source, { withFileTypes: true })) {
+    const relative = prefix + entry.name
+    if (relative === revisionFile || relative === '.oldmine-managed') continue
     const from = join(source, entry.name)
-    const to = join(target, entry.name)
+    const to = join(destination, entry.name)
     if (entry.isDirectory()) {
-      if (!(await folderExists(to))) await mkdir(to)
-      await restoreMissing(from, to)
+      await mkdir(to, { recursive: true })
+      await preserveProfile(from, to, previous, relative + '/')
+    } else if (entry.isFile()) {
+      if (managed.test(relative)) {
+        if (previous.has(relative)) continue
+        try {
+          await lstat(to)
+          continue
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error
+        }
+      }
+      await copyFile(from, to)
     } else {
-      await copyFile(from, to, constants.COPYFILE_EXCL).catch(error => {
-        if (error.code !== 'EEXIST') throw error
-      })
+      throw new Error('В папке игры есть ссылка или специальный файл.')
     }
   }
+}
+
+async function latestCommit(repository, branch) {
+  const project = new URL(repository).pathname
+  const response = await fetch(`https://api.github.com/repos${project}/commits/${encodeURIComponent(branch)}`, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000)
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const { sha } = await response.json()
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Некорректная версия клиента.')
+  return sha
 }
 
 export async function installClient({ repository, branch }, target, checkFiles, repair = false) {
-  if (await folderExists(target) && !repair) return
-  if (process.platform !== 'win32') {
-    throw new Error(`Ветка ${branch} содержит готовый клиент для Windows.`)
-  }
-
+  if (!['win32', 'linux'].includes(process.platform)) throw new Error('Система не поддерживается.')
   const parent = dirname(target)
+  const backup = join(parent, '.oldmine-previous')
   await mkdir(parent, { recursive: true })
-  const staging = await mkdtemp(join(parent, '.oldmine-install-'))
+  if (!(await folderExists(target)) && await folderExists(backup)) await rename(backup, target)
+  const exists = await folderExists(target)
+  const ready = exists && checkFiles(target).allRequiredExist
+  let staging
   try {
+    const commit = await latestCommit(repository, branch)
+    const revision = await readFile(join(target, revisionFile), 'utf8').catch(() => '')
+    if (ready && !repair && revision === commit) return
+
+    staging = await mkdtemp(join(parent, '.oldmine-install-'))
     const archive = join(staging, 'client.zip')
     const client = join(staging, 'client')
-    await downloadArchive(repository, branch, archive)
-    await extractClient(archive, client)
-    if (!checkFiles(client).allRequiredExist) {
-      throw new Error('В архиве отсутствуют обязательные файлы клиента.')
+    await downloadArchive(repository, commit, archive)
+    const files = await extractClient(archive, client)
+    if (!checkFiles(client).allRequiredExist) throw new Error('Неполный комплект файлов клиента.')
+    if (exists) {
+      const manifest = await readFile(join(target, '.oldmine-managed'), 'utf8').catch(() => '[]')
+      await preserveProfile(target, client, new Set(JSON.parse(manifest)))
     }
-    if (!(await folderExists(target))) await rename(client, target)
-    else if (repair) await restoreMissing(client, target)
+    await writeFile(join(client, '.oldmine-managed'), JSON.stringify(files))
+    await writeFile(join(client, revisionFile), commit)
+    if (exists) {
+      // Keep the entire old installation available until the next successful replacement.
+      if (await folderExists(backup)) await rm(backup, { recursive: true })
+      await rename(target, backup)
+    }
+    try {
+      await rename(client, target)
+    } catch (error) {
+      if (exists) await rename(backup, target)
+      throw error
+    }
+  } catch (error) {
+    if (repair || !ready || !(await folderExists(target))) throw error
+    console.warn('Client update failed:', error)
+    return 'Обновление недоступно. Можно играть в установленную версию.'
   } finally {
-    await rm(staging, { recursive: true, force: true, maxRetries: 3 }).catch(error => {
-      console.warn('Не удалось удалить временные файлы установки:', error)
-    })
+    if (staging) await rm(staging, { recursive: true, force: true, maxRetries: 3 }).catch(console.warn)
   }
 }

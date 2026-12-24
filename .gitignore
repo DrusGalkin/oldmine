@@ -10,3 +10,4 @@ dist-electron
 frontend/dist/
 frontend/preview.png
 
+/backend/minecraft-server/plugins/OldmineAuth/

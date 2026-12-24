@@ -24,6 +24,12 @@ export async function loadServers() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const catalog = await response.json()
     if (!Array.isArray(catalog) || !catalog.every(validServer)) throw new Error('Некорректный каталог')
+    for (const server of catalog) {
+      if (server.repository.toLowerCase() === clientConfig.repository.toLowerCase() &&
+          server.branch === 'vanila-1.4.7') {
+        server.branch = clientConfig.branch
+      }
+    }
     servers = new Map(catalog.map(server => [server.id, server]))
     return { servers: catalog }
   } catch (error) {
@@ -41,7 +47,8 @@ export function getServer(id) {
 export function instancePath(root, server) {
   if (!server || (server.id === 1 && server.repository.toLowerCase() === clientConfig.repository.toLowerCase() &&
     server.branch === clientConfig.branch)) {
-    return join(root, 'instances', clientConfig.branch)
+    // Keep existing profiles in their original directory.
+    return join(root, 'instances', 'vanila-1.4.7')
   }
   const source = createHash('sha256').update(server.repository.toLowerCase()).digest('hex').slice(0, 12)
   return join(root, 'instances', `server-${server.id}-${source}`, server.branch)

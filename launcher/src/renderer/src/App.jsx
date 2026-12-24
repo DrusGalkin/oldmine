@@ -23,7 +23,6 @@ export default function App() {
   const [launching, setLaunching] = useState(false)
   const [gameError, setGameError] = useState('')
   const [javaRequired, setJavaRequired] = useState(null)
-  const [addressNotice, setAddressNotice] = useState('')
   const [settings, setSettings] = useState(false)
   const [memory, setMemory] = useState(() => ({
     minMemory: localStorage.getItem('minMemory') || '512M',
@@ -60,20 +59,18 @@ export default function App() {
     const request = ++clientRequest.current
     setGameError('')
     setJavaRequired(null)
-    setAddressNotice('')
     setGame(null)
     setClientStatus('checking')
     setRepairRequested(repair)
     if (!server) return
     try {
-      let client = await window.electronAPI.getMinecraftPath(server.id)
+      const current = await window.electronAPI.getMinecraftPath(server.id)
       if (request !== clientRequest.current) return
-      if (repair || !client.exists || !client.files.allRequiredExist) {
-        setClientStatus('installing')
-        client = await window.electronAPI.installMinecraftClient(server.id, client.exists)
-      }
+      if (!current.exists || repair) setClientStatus('installing')
+      const client = await window.electronAPI.installMinecraftClient(server.id, repair)
       if (request !== clientRequest.current) return
       if (client.error) throw new Error(client.error)
+      if (client.warning) setGameError(client.warning)
       setGame(client)
       setClientStatus('ready')
     } catch (error) {
@@ -175,7 +172,6 @@ export default function App() {
                         }}>
                         <strong>{item.name}</strong>
                         <span>Клиент {item.version} · Java {item.javaMajor}</span>
-                        <span>{item.branch}</span>
                         {item.description && <span>{item.description}</span>}
                       </button>
                     </li>
@@ -189,20 +185,6 @@ export default function App() {
                 {catalogLoading ? 'Загружаем список серверов…' : catalogError || 'Пока нет доступных серверов.'}
               </p>}
               {server && <>
-                {server.address && (
-                  <div className="game-status">
-                    <p>{server.address}</p>
-                    <button className="text-button" onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(server.address)
-                        setAddressNotice('Адрес скопирован.')
-                      } catch {
-                        setAddressNotice('Не удалось скопировать адрес.')
-                      }
-                    }}>Скопировать адрес</button>
-                    {addressNotice && <p role="status">{addressNotice}</p>}
-                  </div>
-                )}
                 <div className="actions">
                   <button className="button primary" disabled={!clientReady || catalogLoading || checking || launching || signingOut} onClick={play}>
                     {launching ? 'Запускаем…' : user ? 'Играть' : 'Играть как гость'}
@@ -211,7 +193,7 @@ export default function App() {
                     Папка игры
                   </button>
                 </div>
-                {clientStatus === 'checking' && <p className="game-status" role="status">Проверяем файлы Minecraft…</p>}
+                {clientStatus === 'checking' && <p className="game-status" role="status">Проверяем обновления…</p>}
                 {clientStatus === 'installing' && <p className="game-status" role="status">Скачиваем и устанавливаем клиент Oldmine…</p>}
                 {clientReady && <button className="text-button" disabled={launching || catalogLoading} onClick={() => checkGame(true)}>Восстановить файлы клиента</button>}
                 {clientStatus === 'failed' && (

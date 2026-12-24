@@ -1,0 +1,7 @@
+name: OldmineCarry
+main: oldmine.CarryPlugin
+version: '1.0'
+depend: [OldmineAuth]
+commands:
+  throw:
+    description: Throw the player you are carrying

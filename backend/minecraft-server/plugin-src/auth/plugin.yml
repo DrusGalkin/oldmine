@@ -1,0 +1,6 @@
+name: OldmineAuth
+main: oldmine.AuthPlugin
+version: '1.0'
+commands:
+  pass:
+    description: Sign in with your Oldmine website password

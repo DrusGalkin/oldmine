@@ -23,14 +23,13 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     backgroundColor: '#141713',
-    ...(process.platform === 'linux' ? { icon } : {}),
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false
-    },
-    icon: icon
+    }
   });
 
   mainWindow.on('ready-to-show', () => {
@@ -104,7 +103,8 @@ const runExecutable = promisify(execFile);
 
 const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
   const javaName = process.platform === 'win32' ? 'java.exe' : 'java';
-  const homes = [process.env.OLDMINE_JAVA_HOME, join(getAppDataPath(), 'runtime', `java${javaMajor}`), process.env.JAVA_HOME];
+  const homes = [process.env.OLDMINE_JAVA_HOME, join(getAppDataPath(), 'runtime', `java${javaMajor}`), process.env.JAVA_HOME,
+    process.platform === 'linux' && join(os.homedir(), '.local', 'opt', 'oldmine-java8')];
   const candidates = [...homes.filter(Boolean).map(home => join(home, 'bin', javaName)), javaName];
   for (const executable of candidates) {
     try {
@@ -142,10 +142,14 @@ const getSystemInfo = () => {
 };
 
 const checkMinecraftFiles = (minecraftPath) => {
+  const natives = process.platform === 'linux'
+    ? ['liblwjgl64.so', 'libopenal64.so', 'libjinput-linux64.so']
+    : ['lwjgl64.dll', 'OpenAL64.dll', 'jinput-dx8_64.dll', 'jinput-raw_64.dll'];
   const requiredFiles = [
+    ...natives.map(name => ({ path: join(minecraftPath, 'bin', 'natives', name) })),
     { path: path.join(minecraftPath, 'bin', 'minecraft.jar'), optional: false },
-    { path: path.join(minecraftPath, 'bin', 'lwjgl.jar'), optional: false },
-    { path: path.join(minecraftPath, 'bin', 'lwjgl_util.jar'), optional: false },
+    { path: join(minecraftPath, 'bin', 'lwjgl.jar'), optional: false },
+    { path: join(minecraftPath, 'bin', 'lwjgl_util.jar'), optional: false },
     { path: path.join(minecraftPath, 'bin', 'jinput.jar'), optional: false },
     { path: path.join(minecraftPath, 'bin', 'natives'), optional: false, isDir: true },
     { path: path.join(minecraftPath, 'resources'), optional: true, isDir: true }
@@ -154,7 +158,7 @@ const checkMinecraftFiles = (minecraftPath) => {
   const results = requiredFiles.map(file => {
     const exists = file.isDir ?
       fs.existsSync(file.path) && fs.statSync(file.path).isDirectory() :
-      fs.existsSync(file.path);
+      fs.existsSync(file.path) && fs.statSync(file.path).isFile() && fs.statSync(file.path).size > 0;
 
     return {
       ...file,
@@ -214,19 +218,31 @@ const launchMinecraft = async (server, options = {}) => {
     }
   }
 
+  const windowJar = join(minecraftPath, 'bin', 'oldmine-window.jar');
+  const customWindow = fs.existsSync(windowJar);
+  // LWJGL 2.4 loses keyboard focus on modern XWayland desktops.
+  const linux = process.platform === 'linux' && server.version === '1.4.7';
+  const resources = app.isPackaged
+    ? join(process.resourcesPath, 'app.asar.unpacked', 'resources')
+    : join(app.getAppPath(), 'resources');
+  const libraries = linux ? join(resources, 'linux') : join(minecraftPath, 'bin');
+  const natives = join(minecraftPath, 'bin', 'natives');
+  const libraryPath = linux ? [libraries, natives].join(path.delimiter) : natives;
   const javaArgs = [
+    `-Dminecraft.applet.TargetDirectory=${minecraftPath}`,
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
     `-Duser.home=${instance}`,
-    `-Djava.library.path=${path.join(minecraftPath, 'bin', 'natives')}`,
+    `-Djava.library.path=${libraryPath}`,
     '-cp',
     [
+      ...(customWindow ? [windowJar] : []),
       path.join(minecraftPath, 'bin', 'minecraft.jar'),
-      path.join(minecraftPath, 'bin', 'lwjgl.jar'),
-      path.join(minecraftPath, 'bin', 'lwjgl_util.jar'),
+      join(libraries, 'lwjgl.jar'),
+      join(libraries, 'lwjgl_util.jar'),
       path.join(minecraftPath, 'bin', 'jinput.jar')
     ].join(process.platform === 'win32' ? ';' : ':'),
-    'net.minecraft.client.Minecraft',
+    customWindow ? 'oldmine.ClientWindow' : 'net.minecraft.client.Minecraft',
     username,
     '0'
   ];
@@ -257,7 +273,9 @@ const launchMinecraft = async (server, options = {}) => {
       fs.closeSync(log);
     }
 
+    running.add(minecraftPath);
     javaProcess.on('close', (code) => {
+      running.delete(minecraftPath);
       console.log(`Minecraft завершился с кодом: ${code}`);
     });
 
@@ -328,21 +346,26 @@ ipcMain.handle('get-launcher-servers', loadServers);
 ipcMain.handle('get-minecraft-path', (_, id) => getMinecraftStatus(getServer(id)));
 
 const installations = new Map();
+const running = new Set();
+
+function updateClient(server, target, repair = false) {
+  if (!installations.has(target)) {
+    installations.set(target, installClient(server, target, checkMinecraftFiles, repair)
+      .finally(() => installations.delete(target)));
+  }
+  return installations.get(target);
+}
+
 ipcMain.handle('install-minecraft-client', async (_, id, repair) => {
   try {
     const server = getServer(id);
     const target = getMinecraftPath(server);
-    if (!installations.has(target)) {
-      installations.set(target, installClient(server, target, checkMinecraftFiles, repair === true)
-        .finally(() => installations.delete(target)));
-    }
-    await installations.get(target);
-    return getMinecraftStatus(server);
+    if (running.has(target)) return getMinecraftStatus(server);
+    const warning = await updateClient(server, target, repair === true);
+    return { ...getMinecraftStatus(server), warning };
   } catch (error) {
     console.error('Не удалось установить клиент Oldmine:', error);
-    return { error: error.message === 'fetch failed' || error.name === 'TimeoutError'
-      ? 'Не удалось скачать клиент с GitHub. Проверьте подключение к интернету.'
-      : error.message };
+    return { error: 'Не удалось установить клиент. Проверьте подключение и свободное место.' };
   }
 });
 
@@ -369,7 +392,11 @@ ipcMain.handle('check-java', async () => {
 
 ipcMain.handle('launch-minecraft', async (_, id, options) => {
   try {
-    return await launchMinecraft(getServer(id), options);
+    const server = getServer(id);
+    const target = getMinecraftPath(server);
+    if (running.has(target)) throw new Error('Игра уже запущена.');
+    await updateClient(server, target);
+    return await launchMinecraft(server, options);
   } catch (error) {
     console.error('Ошибка запуска Minecraft:', error);
     throw error;
