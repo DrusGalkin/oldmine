@@ -16,6 +16,6 @@ if not defined NICKNAME set "NICKNAME=Player"
 "%JAVA_EXE%" -Xms512M -Xmx1024M ^
     "-Dminecraft.applet.TargetDirectory=%CD%" ^
     "-Djava.library.path=%CD%\bin\natives" ^
-    -cp "bin\minecraft.jar;bin\lwjgl.jar;bin\lwjgl_util.jar;bin\jinput.jar" ^
-    net.minecraft.client.Minecraft "%NICKNAME%" 0
+    -cp "bin\oldmine-window.jar;bin\minecraft.jar;bin\lwjgl.jar;bin\lwjgl_util.jar;bin\jinput.jar" ^
+    oldmine.ClientWindow "%NICKNAME%" 0
 exit /b %ERRORLEVEL%

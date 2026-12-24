@@ -20,5 +20,5 @@ nickname=${1:-Player}
 exec "$java" -Xms512M -Xmx1024M -DLWJGL_DISABLE_XRANDR=true \
     "-Dminecraft.applet.TargetDirectory=$PWD" \
     "-Djava.library.path=$PWD/bin/natives" \
-    -cp 'bin/minecraft.jar:bin/lwjgl.jar:bin/lwjgl_util.jar:bin/jinput.jar' \
-    net.minecraft.client.Minecraft "$nickname" 0
+    -cp 'bin/oldmine-window.jar:bin/minecraft.jar:bin/lwjgl.jar:bin/lwjgl_util.jar:bin/jinput.jar' \
+    oldmine.ClientWindow "$nickname" 0

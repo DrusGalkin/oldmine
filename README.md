@@ -28,3 +28,7 @@ client.bat ТвойНик
 
 - [Релиз LWJGL 2.4.2 и исходники](https://sourceforge.net/projects/java-game-lib/files/Official%20Releases/LWJGL%202.4.2/)
 - [Исходники OpenAL Soft 1.7.411](https://openal-soft.org/openal-releases/openal-soft-1.7.411.tar.bz2)
+
+## Иконка окна
+
+`icons/apple.png` содержит оригинальный спрайт красного яблока из атласа предметов этого клиента 1.4.7. Скрипты запуска применяют его к игровому окну. Исходник обёртки находится в `client-src/oldmine/ClientWindow.java`.
