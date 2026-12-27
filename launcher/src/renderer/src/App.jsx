@@ -16,10 +16,7 @@ export default function App() {
   const server = servers.find(item => item.id === selectedId) ?? servers[0]
   const serverPicker = useRef(null)
   const serverPickerButton = useRef(null)
-  const clientRequest = useRef(0)
   const [game, setGame] = useState(null)
-  const [clientStatus, setClientStatus] = useState('checking')
-  const [repairRequested, setRepairRequested] = useState(false)
   const [launching, setLaunching] = useState(false)
   const [gameError, setGameError] = useState('')
   const [javaRequired, setJavaRequired] = useState(null)
@@ -55,34 +52,23 @@ export default function App() {
     }
   }, [])
 
-  const checkGame = useCallback(async (repair = false) => {
-    const request = ++clientRequest.current
+  useEffect(() => {
+    let active = true
+    setGame(null)
     setGameError('')
     setJavaRequired(null)
-    setGame(null)
-    setClientStatus('checking')
-    setRepairRequested(repair)
-    if (!server) return
-    try {
-      const current = await window.electronAPI.getMinecraftPath(server.id)
-      if (request !== clientRequest.current) return
-      if (!current.exists || repair) setClientStatus('installing')
-      const client = await window.electronAPI.installMinecraftClient(server.id, repair)
-      if (request !== clientRequest.current) return
-      if (client.error) throw new Error(client.error)
-      if (client.warning) setGameError(client.warning)
-      setGame(client)
-      setClientStatus('ready')
-    } catch (error) {
-      if (request !== clientRequest.current) return
-      setGameError(error.message.replace(/^.*?Error: /, ''))
-      setClientStatus('failed')
+    if (server) {
+      window.electronAPI.getMinecraftPath(server.id).then(status => {
+        if (active) setGame(status)
+      }).catch(() => {
+        if (active) setGameError('Не удалось проверить папку игры.')
+      })
     }
+    return () => { active = false }
   }, [server])
 
   useEffect(() => { void restoreSession() }, [restoreSession])
   useEffect(() => { void refreshServers() }, [refreshServers])
-  useEffect(() => { void checkGame() }, [checkGame])
 
   async function signOut() {
     setSigningOut(true)
@@ -99,9 +85,12 @@ export default function App() {
 
   async function play() {
     setLaunching(true)
+    setJavaRequired(null)
     setGameError('')
     try {
       const result = await window.electronAPI.launchMinecraft(server.id, { ...memory, username: user?.name || 'Player' })
+      if (result.installed) setGame({ serverId: server.id, exists: true })
+      if (result.warning) setGameError(result.warning)
       setJavaRequired(result.javaRequired ?? null)
     } catch (error) {
       setGameError(error.message.replace(/^.*?Error: /, ''))
@@ -120,7 +109,7 @@ export default function App() {
     }
   }
 
-  const clientReady = clientStatus === 'ready' && game?.serverId === server?.id
+  const hasFolder = game?.serverId === server?.id && game?.exists
 
   return (
     <div className="launcher">
@@ -137,24 +126,24 @@ export default function App() {
         <div className="stack">
           <section className="hero" aria-labelledby="game-title">
             <button className="button secondary server-picker-button" type="button"
-              ref={serverPickerButton} popoverTarget="server-picker" aria-label="Выбрать сервер">
+              ref={serverPickerButton} popoverTarget="server-picker" aria-label="Выбрать клиент">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M8 6h13M8 12h13M8 18h13M3 6h2M3 12h2M3 18h2" />
               </svg>
-              Серверы
+              Клиенты
             </button>
             <div id="server-picker" ref={serverPicker} popover="auto" className="server-picker-panel"
               role="region" aria-labelledby="server-list-title">
               <div className="profile-heading">
-                <h2 id="server-list-title">Серверы</h2>
+                <h2 id="server-list-title">Клиенты</h2>
                 <button className="text-button" disabled={catalogLoading || launching} onClick={refreshServers}>
                   Обновить
                 </button>
               </div>
-              {catalogLoading && <p role="status">Загружаем список серверов…</p>}
+              {catalogLoading && <p role="status">Загружаем список клиентов…</p>}
               {catalogError && <p className="error" role="alert">{catalogError}</p>}
-              {!catalogLoading && !catalogError && servers.length === 0 && <p>Пока нет доступных серверов.</p>}
+              {!catalogLoading && !catalogError && servers.length === 0 && <p>Пока нет доступных клиентов.</p>}
               {servers.length > 0 && (
                 <ul className="server-list">
                   {servers.map(item => (
@@ -164,9 +153,6 @@ export default function App() {
                           serverPicker.current.hidePopover()
                           serverPickerButton.current.focus()
                           if (item.id === server.id) return
-                          ++clientRequest.current
-                          setGame(null)
-                          setClientStatus('checking')
                           setSelectedId(item.id)
                           localStorage.setItem('oldmine-server-id', String(item.id))
                         }}>
@@ -182,25 +168,20 @@ export default function App() {
             <div className="hero-content stack">
               <h1 id="game-title">{server?.name ?? 'Minecraft'}</h1>
               {!server && <p className="game-status" role="status">
-                {catalogLoading ? 'Загружаем список серверов…' : catalogError || 'Пока нет доступных серверов.'}
+                {catalogLoading ? 'Загружаем список клиентов…' : catalogError || 'Пока нет доступных клиентов.'}
               </p>}
               {server && <>
                 <div className="actions">
-                  <button className="button primary" disabled={!clientReady || catalogLoading || checking || launching || signingOut} onClick={play}>
+                  <button className="button primary" disabled={catalogLoading || checking || launching || signingOut} onClick={play}>
                     {launching ? 'Запускаем…' : user ? 'Играть' : 'Играть как гость'}
                   </button>
-                  <button className="button secondary" onClick={openFolder} disabled={!clientReady || catalogLoading}>
+                  <button className="button secondary" onClick={openFolder} disabled={!hasFolder || catalogLoading || launching}>
                     Папка игры
                   </button>
                 </div>
-                {clientStatus === 'checking' && <p className="game-status" role="status">Проверяем обновления…</p>}
-                {clientStatus === 'installing' && <p className="game-status" role="status">Скачиваем и устанавливаем клиент Oldmine…</p>}
-                {clientReady && <button className="text-button" disabled={launching || catalogLoading} onClick={() => checkGame(true)}>Восстановить файлы клиента</button>}
-                {clientStatus === 'failed' && (
-                  <div className="game-status">
-                    <button className="text-button" onClick={() => checkGame(repairRequested)}>Повторить установку</button>
-                  </div>
-                )}
+                {launching && <p className="game-status" role="status">
+                  {hasFolder ? 'Проверяем обновления и запускаем игру…' : 'Устанавливаем клиент…'}
+                </p>}
                 {gameError && <p className="error" role="alert">{gameError}</p>}
                 {javaRequired && (
                   <div className="game-status" role="status">

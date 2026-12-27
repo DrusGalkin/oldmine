@@ -6,9 +6,9 @@ const fs = require("fs");
 const child_process = require("child_process");
 const node_util = require("node:util");
 const os = require("os");
+const node_path = require("node:path");
 const node_fs = require("node:fs");
 const promises = require("node:fs/promises");
-const node_path = require("node:path");
 const node_stream = require("node:stream");
 const promises$1 = require("node:stream/promises");
 const yauzl = require("yauzl");
@@ -72,6 +72,37 @@ function registerBackend() {
     }
   });
 }
+const isScp = (server) => server.branch === "beta-1.8.1-scp";
+const extras = /* @__PURE__ */ new Map([
+  ["keyboard/linux/lwjgl.jar", "bin/lwjgl.jar"],
+  ["keyboard/linux/lwjgl_util.jar", "bin/lwjgl_util.jar"],
+  ["keyboard/linux/liblwjgl64.so", "bin/linux/liblwjgl64.so"],
+  ["keyboard/linux/liblwjgl.so", "bin/linux/liblwjgl.so"],
+  ["ru/Russian.jar", "bin/Russian.jar"],
+  ["scp-beta/EffectsBeta.jar", "bin/EffectsBeta.jar"]
+]);
+function scpPath(path2) {
+  const root = "1.8.1/data/.minecraft/";
+  return path2.startsWith(root) ? path2.slice(root.length) : extras.get(path2);
+}
+const scpRequired = [
+  "bin/linux/liblwjgl64.so",
+  "bin/Russian.jar",
+  "bin/EffectsBeta.jar",
+  "mods/SCPBeta.jar",
+  "mods/SCPNet.jar"
+];
+function scpArgs(root, username) {
+  const bin = node_path.join(root, "bin");
+  const jars = ["lwjgl", "Russian", "EffectsBeta", "minecraft", "lwjgl_util", "jinput"];
+  return [
+    "-Djava.library.path=" + [node_path.join(bin, "linux"), node_path.join(bin, "natives")].join(node_path.delimiter),
+    "-cp",
+    jars.map((name) => node_path.join(bin, name + ".jar")).join(node_path.delimiter),
+    "net.minecraft.client.Minecraft",
+    username
+  ];
+}
 const maxArchiveBytes = 300 * 1024 * 1024;
 const maxExtractedBytes = 400 * 1024 * 1024;
 const archivedLogs = /(?:^|\/)[^/]+\.log(?:\.\d+)?(?:\.lck)?$/i;
@@ -99,14 +130,16 @@ async function downloadArchive(repository, commit, path2) {
   });
   await promises$1.pipeline(response.body, limit, node_fs.createWriteStream(path2, { flags: "wx" }));
 }
-async function extractClient(archive, target) {
+async function extractClient(archive, target, scp) {
   const zip = await yauzl.openPromise(archive, { strictFileNames: true });
   const files = [];
   let extracted = 0;
   try {
     for await (const entry of zip.eachEntry()) {
-      const [, ...parts] = entry.fileName.split("/");
-      if (!parts.length || entry.fileName.endsWith("/")) continue;
+      const source = entry.fileName.split("/").slice(1).join("/");
+      const path2 = scp ? scpPath(source) : source;
+      if (!path2 || path2.endsWith("/")) continue;
+      const parts = path2.split("/");
       const relativePath = parts.join("/").toLowerCase();
       if (privateFiles.has(relativePath) || parts[0].toLowerCase() === "crash-reports" || archivedLogs.test(relativePath)) continue;
       if (/^(saves|screenshots|stats|nodus|\.oldmine)(\/|$)/.test(relativePath)) continue;
@@ -126,7 +159,7 @@ async function extractClient(archive, target) {
   } finally {
     zip.close();
   }
-  return files;
+  return { files, revision: zip.comment };
 }
 const revisionFile = ".oldmine-revision";
 const managed = /^(bin|lib|icons|licenses|client-src|mods|coremods|resources)\/|^client\.(sh|bat)$/i;
@@ -161,12 +194,15 @@ async function latestCommit(repository, branch) {
     redirect: "error",
     signal: AbortSignal.timeout(1e4)
   });
+  if (response.status === 429 || response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") return null;
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const { sha } = await response.json();
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Некорректная версия клиента.");
   return sha;
 }
-async function installClient({ repository, branch }, target, checkFiles, repair = false) {
+async function installClient(server, target, checkFiles) {
+  const { repository, branch } = server;
+  if (isScp(server) && process.platform !== "linux") throw new Error("Для этой сборки требуется Linux.");
   if (!["win32", "linux"].includes(process.platform)) throw new Error("Система не поддерживается.");
   const parent = node_path.dirname(target);
   const backup = node_path.join(parent, ".oldmine-previous");
@@ -177,20 +213,22 @@ async function installClient({ repository, branch }, target, checkFiles, repair 
   let staging;
   try {
     const commit = await latestCommit(repository, branch);
+    if (!commit && ready) return "Лимит GitHub API исчерпан. Можно играть в установленную версию.";
     const revision = await promises.readFile(node_path.join(target, revisionFile), "utf8").catch(() => "");
-    if (ready && !repair && revision === commit) return;
+    if (ready && revision === commit) return;
     staging = await promises.mkdtemp(node_path.join(parent, ".oldmine-install-"));
     const archive = node_path.join(staging, "client.zip");
     const client = node_path.join(staging, "client");
-    await downloadArchive(repository, commit, archive);
-    const files = await extractClient(archive, client);
+    await downloadArchive(repository, commit ?? `refs/heads/${branch}`, archive);
+    const { files, revision: archiveRevision } = await extractClient(archive, client, isScp(server));
+    if (!commit && !/^[0-9a-f]{40}$/.test(archiveRevision)) throw new Error("Неизвестная версия архива.");
     if (!checkFiles(client).allRequiredExist) throw new Error("Неполный комплект файлов клиента.");
     if (exists) {
       const manifest = await promises.readFile(node_path.join(target, ".oldmine-managed"), "utf8").catch(() => "[]");
       await preserveProfile(target, client, new Set(JSON.parse(manifest)));
     }
     await promises.writeFile(node_path.join(client, ".oldmine-managed"), JSON.stringify(files));
-    await promises.writeFile(node_path.join(client, revisionFile), commit);
+    await promises.writeFile(node_path.join(client, revisionFile), commit ?? archiveRevision);
     if (exists) {
       if (await folderExists(backup)) await promises.rm(backup, { recursive: true });
       await promises.rename(target, backup);
@@ -202,7 +240,7 @@ async function installClient({ repository, branch }, target, checkFiles, repair 
       throw error;
     }
   } catch (error) {
-    if (repair || !ready || !await folderExists(target)) throw error;
+    if (!ready || !await folderExists(target)) throw error;
     console.warn("Client update failed:", error);
     return "Обновление недоступно. Можно играть в установленную версию.";
   } finally {
@@ -238,13 +276,13 @@ async function loadServers() {
     servers = new Map(catalog.map((server) => [server.id, server]));
     return { servers: catalog };
   } catch (error) {
-    console.error("Ошибка загрузки серверов:", error);
-    return { error: "Не удалось загрузить список серверов. Попробуйте обновить его." };
+    console.error("Ошибка загрузки клиентов:", error);
+    return { error: "Не удалось загрузить список клиентов. Попробуйте обновить его." };
   }
 }
 function getServer(id) {
   const server = servers.get(id);
-  if (!server) throw new Error("Сервер недоступен. Обновите список.");
+  if (!server) throw new Error("Клиент недоступен. Обновите список.");
   return server;
 }
 function instancePath(root, server) {
@@ -367,9 +405,10 @@ const getSystemInfo = () => {
     user: os.userInfo()
   };
 };
-const checkMinecraftFiles = (minecraftPath) => {
+const checkMinecraftFiles = (minecraftPath, server) => {
   const natives = process.platform === "linux" ? ["liblwjgl64.so", "libopenal64.so", "libjinput-linux64.so"] : ["lwjgl64.dll", "OpenAL64.dll", "jinput-dx8_64.dll", "jinput-raw_64.dll"];
   const requiredFiles = [
+    ...isScp(server) ? scpRequired.map((name) => ({ path: path.join(minecraftPath, name) })) : [],
     ...natives.map((name) => ({ path: path.join(minecraftPath, "bin", "natives", name) })),
     { path: path.join(minecraftPath, "bin", "minecraft.jar"), optional: false },
     { path: path.join(minecraftPath, "bin", "lwjgl.jar"), optional: false },
@@ -412,7 +451,7 @@ const launchMinecraft = async (server, options = {}) => {
   if (!javaInfo.installed) {
     return { success: false, javaRequired: javaInfo.requiredVersion };
   }
-  const minecraftFiles = checkMinecraftFiles(minecraftPath);
+  const minecraftFiles = checkMinecraftFiles(minecraftPath, server);
   if (!minecraftFiles.allRequiredExist) {
     console.warn("Отсутствуют некоторые обязательные файлы:", minecraftFiles.missingRequired);
     const result = await electron.dialog.showMessageBox({
@@ -439,26 +478,30 @@ const launchMinecraft = async (server, options = {}) => {
     `-Dminecraft.applet.TargetDirectory=${minecraftPath}`,
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
-    `-Duser.home=${instance}`,
-    `-Djava.library.path=${libraryPath}`,
-    "-cp",
-    [
-      ...customWindow ? [windowJar] : [],
-      path.join(minecraftPath, "bin", "minecraft.jar"),
-      path.join(libraries, "lwjgl.jar"),
-      path.join(libraries, "lwjgl_util.jar"),
-      path.join(minecraftPath, "bin", "jinput.jar")
-    ].join(process.platform === "win32" ? ";" : ":"),
-    customWindow ? "oldmine.ClientWindow" : "net.minecraft.client.Minecraft",
-    username,
-    "0"
+    `-Duser.home=${instance}`
   ];
-  javaArgs.push(
-    "--width",
-    windowWidth.toString(),
-    "--height",
-    windowHeight.toString()
-  );
+  if (isScp(server)) {
+    javaArgs.push(...scpArgs(minecraftPath, username));
+  } else {
+    javaArgs.push(
+      `-Djava.library.path=${libraryPath}`,
+      "-cp",
+      [
+        ...customWindow ? [windowJar] : [],
+        path.join(minecraftPath, "bin", "minecraft.jar"),
+        path.join(libraries, "lwjgl.jar"),
+        path.join(libraries, "lwjgl_util.jar"),
+        path.join(minecraftPath, "bin", "jinput.jar")
+      ].join(process.platform === "win32" ? ";" : ":"),
+      customWindow ? "oldmine.ClientWindow" : "net.minecraft.client.Minecraft",
+      username,
+      "0",
+      "--width",
+      windowWidth.toString(),
+      "--height",
+      windowHeight.toString()
+    );
+  }
   console.log("Запуск Minecraft с аргументами:", javaArgs);
   return new Promise((resolve, reject) => {
     const log = fs.openSync(path.join(minecraftPath, "oldmine-launch.log"), "a");
@@ -466,11 +509,11 @@ const launchMinecraft = async (server, options = {}) => {
     try {
       const env = process.platform !== "win32" ? process.env : { ...process.env, APPDATA: instance };
       javaProcess = child_process.spawn(javaInfo.executable, javaArgs, {
-        cwd: minecraftPath,
+        cwd: isScp(server) ? instance : minecraftPath,
         stdio: ["ignore", log, log],
         detached: true,
         windowsHide: true,
-        env
+        env: isScp(server) ? { ...env, XMODIFIERS: "@im=none" } : env
       });
     } finally {
       fs.closeSync(log);
@@ -530,31 +573,13 @@ function getMinecraftStatus(server) {
     path: minecraftPath,
     exists: fs.existsSync(minecraftPath),
     platform: process.platform,
-    files: checkMinecraftFiles(minecraftPath)
+    files: checkMinecraftFiles(minecraftPath, server)
   };
 }
 electron.ipcMain.handle("get-launcher-servers", loadServers);
 electron.ipcMain.handle("get-minecraft-path", (_, id) => getMinecraftStatus(getServer(id)));
-const installations = /* @__PURE__ */ new Map();
+const starting = /* @__PURE__ */ new Set();
 const running = /* @__PURE__ */ new Set();
-function updateClient(server, target, repair = false) {
-  if (!installations.has(target)) {
-    installations.set(target, installClient(server, target, checkMinecraftFiles, repair).finally(() => installations.delete(target)));
-  }
-  return installations.get(target);
-}
-electron.ipcMain.handle("install-minecraft-client", async (_, id, repair) => {
-  try {
-    const server = getServer(id);
-    const target = getMinecraftPath(server);
-    if (running.has(target)) return getMinecraftStatus(server);
-    const warning = await updateClient(server, target, repair === true);
-    return { ...getMinecraftStatus(server), warning };
-  } catch (error) {
-    console.error("Не удалось установить клиент Oldmine:", error);
-    return { error: "Не удалось установить клиент. Проверьте подключение и свободное место." };
-  }
-});
 electron.ipcMain.handle("get-app-paths", () => {
   const appFolders = initializeAppFolders("oldmine");
   return {
@@ -578,8 +603,15 @@ electron.ipcMain.handle("launch-minecraft", async (_, id, options) => {
     const server = getServer(id);
     const target = getMinecraftPath(server);
     if (running.has(target)) throw new Error("Игра уже запущена.");
-    await updateClient(server, target);
-    return await launchMinecraft(server, options);
+    if (starting.has(target)) throw new Error("Игра уже запускается.");
+    starting.add(target);
+    try {
+      const warning = await installClient(server, target, (root) => checkMinecraftFiles(root, server));
+      const result = await launchMinecraft(server, options);
+      return { ...result, installed: true, warning };
+    } finally {
+      starting.delete(target);
+    }
   } catch (error) {
     console.error("Ошибка запуска Minecraft:", error);
     throw error;
@@ -638,6 +670,6 @@ electron.ipcMain.handle("load-config", () => {
     return { success: false, error: error.message, config: null };
   }
 });
-electron.ipcMain.handle("download-file", async (_, { url, destination, filename }) => {
+electron.ipcMain.handle("download-file", async () => {
   return { success: false, message: "Not implemented" };
 });

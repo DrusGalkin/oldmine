@@ -33,14 +33,14 @@ export async function loadServers() {
     servers = new Map(catalog.map(server => [server.id, server]))
     return { servers: catalog }
   } catch (error) {
-    console.error('Ошибка загрузки серверов:', error)
-    return { error: 'Не удалось загрузить список серверов. Попробуйте обновить его.' }
+    console.error('Ошибка загрузки клиентов:', error)
+    return { error: 'Не удалось загрузить список клиентов. Попробуйте обновить его.' }
   }
 }
 
 export function getServer(id) {
   const server = servers.get(id)
-  if (!server) throw new Error('Сервер недоступен. Обновите список.')
+  if (!server) throw new Error('Клиент недоступен. Обновите список.')
   return server
 }
 

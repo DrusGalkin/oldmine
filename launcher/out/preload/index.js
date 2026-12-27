@@ -12,7 +12,6 @@ if (process.contextIsolated) {
       getPath: (pathName) => electron.ipcRenderer.invoke("get-path", pathName),
       getServers: () => electron.ipcRenderer.invoke("get-launcher-servers"),
       getMinecraftPath: (id) => electron.ipcRenderer.invoke("get-minecraft-path", id),
-      installMinecraftClient: (id, repair = false) => electron.ipcRenderer.invoke("install-minecraft-client", id, repair),
       openFolder: (id) => electron.ipcRenderer.invoke("open-folder", id),
       launchMinecraft: (id, options) => electron.ipcRenderer.invoke("launch-minecraft", id, options),
       launchMinecraftDirect: (username) => electron.ipcRenderer.invoke("launch-minecraft-direct", username),

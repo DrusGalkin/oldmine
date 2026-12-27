@@ -96,6 +96,22 @@ var AllMigrations = []*models.Migration{
 		END $$;`,
 		`DROP TABLE launcher_servers;`,
 	),
+	// Up runs every migration again. Remember seeds so admin deletions stay deleted.
+	setMigration("launcher_client_seeds",
+		`CREATE TABLE IF NOT EXISTS launcher_client_seeds (branch TEXT PRIMARY KEY);
+		WITH seed AS (
+			INSERT INTO launcher_client_seeds (branch) VALUES ('beta-1.8.1-scp')
+			ON CONFLICT DO NOTHING RETURNING branch
+		)
+		INSERT INTO launcher_servers (name, description, repository, branch, version, java_major)
+		SELECT 'SCP Beta 1.8.1', 'Linux · SCPCraft с русским переводом',
+			'https://github.com/DrusGalkin/oldmine', seed.branch, 'Beta 1.8.1', 8
+		FROM seed WHERE NOT EXISTS (
+			SELECT 1 FROM launcher_servers s WHERE s.branch = seed.branch
+			AND lower(s.repository) = 'https://github.com/drusgalkin/oldmine'
+		);`,
+		`DROP TABLE launcher_client_seeds;`,
+	),
 	setMigration("minecraft_moderators",
 		`CREATE TABLE IF NOT EXISTS minecraft_moderators (
 			user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE

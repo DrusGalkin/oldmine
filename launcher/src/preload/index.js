@@ -13,7 +13,6 @@ if (process.contextIsolated) {
       getPath: (pathName) => ipcRenderer.invoke('get-path', pathName),
       getServers: () => ipcRenderer.invoke('get-launcher-servers'),
       getMinecraftPath: (id) => ipcRenderer.invoke('get-minecraft-path', id),
-      installMinecraftClient: (id, repair = false) => ipcRenderer.invoke('install-minecraft-client', id, repair),
       openFolder: (id) => ipcRenderer.invoke('open-folder', id),
 
       launchMinecraft: (id, options) => ipcRenderer.invoke('launch-minecraft', id, options),

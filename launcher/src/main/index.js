@@ -8,6 +8,7 @@ import { execFile, spawn } from 'child_process';
 import { promisify } from 'node:util';
 import os from 'os';
 import { registerBackend } from './backend';
+import { isScp, scpArgs, scpRequired } from './scp.js';
 import { installClient } from './install-client';
 import { clientConfig } from './client-config';
 import { getServer, instancePath, loadServers } from './server-catalog';
@@ -141,11 +142,12 @@ const getSystemInfo = () => {
   };
 };
 
-const checkMinecraftFiles = (minecraftPath) => {
+const checkMinecraftFiles = (minecraftPath, server) => {
   const natives = process.platform === 'linux'
     ? ['liblwjgl64.so', 'libopenal64.so', 'libjinput-linux64.so']
     : ['lwjgl64.dll', 'OpenAL64.dll', 'jinput-dx8_64.dll', 'jinput-raw_64.dll'];
   const requiredFiles = [
+    ...(isScp(server) ? scpRequired.map(name => ({ path: join(minecraftPath, name) })) : []),
     ...natives.map(name => ({ path: join(minecraftPath, 'bin', 'natives', name) })),
     { path: path.join(minecraftPath, 'bin', 'minecraft.jar'), optional: false },
     { path: join(minecraftPath, 'bin', 'lwjgl.jar'), optional: false },
@@ -199,7 +201,7 @@ const launchMinecraft = async (server, options = {}) => {
     return { success: false, javaRequired: javaInfo.requiredVersion };
   }
 
-  const minecraftFiles = checkMinecraftFiles(minecraftPath);
+  const minecraftFiles = checkMinecraftFiles(minecraftPath, server);
   if (!minecraftFiles.allRequiredExist) {
     console.warn('Отсутствуют некоторые обязательные файлы:', minecraftFiles.missingRequired);
 
@@ -233,24 +235,27 @@ const launchMinecraft = async (server, options = {}) => {
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
     `-Duser.home=${instance}`,
-    `-Djava.library.path=${libraryPath}`,
-    '-cp',
-    [
-      ...(customWindow ? [windowJar] : []),
-      path.join(minecraftPath, 'bin', 'minecraft.jar'),
-      join(libraries, 'lwjgl.jar'),
-      join(libraries, 'lwjgl_util.jar'),
-      path.join(minecraftPath, 'bin', 'jinput.jar')
-    ].join(process.platform === 'win32' ? ';' : ':'),
-    customWindow ? 'oldmine.ClientWindow' : 'net.minecraft.client.Minecraft',
-    username,
-    '0'
   ];
-
-  javaArgs.push(
-    '--width', windowWidth.toString(),
-    '--height', windowHeight.toString()
-  );
+  if (isScp(server)) {
+    javaArgs.push(...scpArgs(minecraftPath, username));
+  } else {
+    javaArgs.push(
+      `-Djava.library.path=${libraryPath}`,
+      '-cp',
+      [
+        ...(customWindow ? [windowJar] : []),
+        path.join(minecraftPath, 'bin', 'minecraft.jar'),
+        join(libraries, 'lwjgl.jar'),
+        join(libraries, 'lwjgl_util.jar'),
+        path.join(minecraftPath, 'bin', 'jinput.jar')
+      ].join(process.platform === 'win32' ? ';' : ':'),
+      customWindow ? 'oldmine.ClientWindow' : 'net.minecraft.client.Minecraft',
+      username,
+      '0',
+      '--width', windowWidth.toString(),
+      '--height', windowHeight.toString()
+    );
+  }
 
   console.log('Запуск Minecraft с аргументами:', javaArgs);
 
@@ -263,11 +268,11 @@ const launchMinecraft = async (server, options = {}) => {
         ? process.env
         : { ...process.env, APPDATA: instance };
       javaProcess = spawn(javaInfo.executable, javaArgs, {
-        cwd: minecraftPath,
+        cwd: isScp(server) ? instance : minecraftPath,
         stdio: ['ignore', log, log],
         detached: true,
         windowsHide: true,
-        env
+        env: isScp(server) ? { ...env, XMODIFIERS: '@im=none' } : env
       });
     } finally {
       fs.closeSync(log);
@@ -309,7 +314,7 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window);
   });
 
-  const mainWindow = createWindow();
+  createWindow();
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -338,36 +343,15 @@ function getMinecraftStatus(server) {
     path: minecraftPath,
     exists: fs.existsSync(minecraftPath),
     platform: process.platform,
-    files: checkMinecraftFiles(minecraftPath)
+    files: checkMinecraftFiles(minecraftPath, server)
   };
 }
 
 ipcMain.handle('get-launcher-servers', loadServers);
 ipcMain.handle('get-minecraft-path', (_, id) => getMinecraftStatus(getServer(id)));
 
-const installations = new Map();
+const starting = new Set();
 const running = new Set();
-
-function updateClient(server, target, repair = false) {
-  if (!installations.has(target)) {
-    installations.set(target, installClient(server, target, checkMinecraftFiles, repair)
-      .finally(() => installations.delete(target)));
-  }
-  return installations.get(target);
-}
-
-ipcMain.handle('install-minecraft-client', async (_, id, repair) => {
-  try {
-    const server = getServer(id);
-    const target = getMinecraftPath(server);
-    if (running.has(target)) return getMinecraftStatus(server);
-    const warning = await updateClient(server, target, repair === true);
-    return { ...getMinecraftStatus(server), warning };
-  } catch (error) {
-    console.error('Не удалось установить клиент Oldmine:', error);
-    return { error: 'Не удалось установить клиент. Проверьте подключение и свободное место.' };
-  }
-});
 
 ipcMain.handle('get-app-paths', () => {
   const appFolders = initializeAppFolders('oldmine');
@@ -395,8 +379,15 @@ ipcMain.handle('launch-minecraft', async (_, id, options) => {
     const server = getServer(id);
     const target = getMinecraftPath(server);
     if (running.has(target)) throw new Error('Игра уже запущена.');
-    await updateClient(server, target);
-    return await launchMinecraft(server, options);
+    if (starting.has(target)) throw new Error('Игра уже запускается.');
+    starting.add(target);
+    try {
+      const warning = await installClient(server, target, root => checkMinecraftFiles(root, server));
+      const result = await launchMinecraft(server, options);
+      return { ...result, installed: true, warning };
+    } finally {
+      starting.delete(target);
+    }
   } catch (error) {
     console.error('Ошибка запуска Minecraft:', error);
     throw error;
@@ -464,6 +455,6 @@ ipcMain.handle('load-config', () => {
   }
 });
 
-ipcMain.handle('download-file', async (_, { url, destination, filename }) => {
+ipcMain.handle('download-file', async () => {
   return { success: false, message: 'Not implemented' };
 });

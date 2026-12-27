@@ -3,6 +3,7 @@ import { copyFile, readFile, writeFile, lstat, mkdir, mkdtemp, readdir, rename, 
 import { dirname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import { isScp, scpPath } from './scp.js'
 import yauzl from 'yauzl'
 
 const maxArchiveBytes = 300 * 1024 * 1024
@@ -36,14 +37,16 @@ async function downloadArchive(repository, commit, path) {
   await pipeline(response.body, limit, createWriteStream(path, { flags: 'wx' }))
 }
 
-async function extractClient(archive, target) {
+async function extractClient(archive, target, scp) {
   const zip = await yauzl.openPromise(archive, { strictFileNames: true })
   const files = []
   let extracted = 0
   try {
     for await (const entry of zip.eachEntry()) {
-      const [, ...parts] = entry.fileName.split('/')
-      if (!parts.length || entry.fileName.endsWith('/')) continue
+      const source = entry.fileName.split('/').slice(1).join('/')
+      const path = scp ? scpPath(source) : source
+      if (!path || path.endsWith('/')) continue
+      const parts = path.split('/')
       const relativePath = parts.join('/').toLowerCase()
       if (privateFiles.has(relativePath) || parts[0].toLowerCase() === 'crash-reports' || archivedLogs.test(relativePath)) continue
 
@@ -51,6 +54,7 @@ async function extractClient(archive, target) {
       if (relativePath === '.oldmine-managed' || relativePath === '.oldmine-revision' || relativePath.endsWith('.lck')) continue
       const fileType = (entry.externalFileAttributes >>> 16) & 0o170000
       if (fileType && fileType !== 0o100000) throw new Error('Архив содержит специальный файл.')
+      // eslint-disable-next-line no-control-regex -- reject control characters in archive paths
       if (parts.some(part => !part || /[:*?"<>|\x00-\x1f]|[. ]$|^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(part))) {
         throw new Error('Архив содержит недопустимое имя файла.')
       }
@@ -65,7 +69,7 @@ async function extractClient(archive, target) {
   } finally {
     zip.close()
   }
-  return files
+  return { files, revision: zip.comment }
 }
 
 const revisionFile = '.oldmine-revision'
@@ -103,13 +107,16 @@ async function latestCommit(repository, branch) {
     redirect: 'error',
     signal: AbortSignal.timeout(10000)
   })
+  if (response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')) return null
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const { sha } = await response.json()
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error('Некорректная версия клиента.')
   return sha
 }
 
-export async function installClient({ repository, branch }, target, checkFiles, repair = false) {
+export async function installClient(server, target, checkFiles) {
+  const { repository, branch } = server
+  if (isScp(server) && process.platform !== 'linux') throw new Error('Для этой сборки требуется Linux.')
   if (!['win32', 'linux'].includes(process.platform)) throw new Error('Система не поддерживается.')
   const parent = dirname(target)
   const backup = join(parent, '.oldmine-previous')
@@ -120,21 +127,24 @@ export async function installClient({ repository, branch }, target, checkFiles, 
   let staging
   try {
     const commit = await latestCommit(repository, branch)
+    // Avoid re-downloading a working installation on every launch during rate limiting.
+    if (!commit && ready) return 'Лимит GitHub API исчерпан. Можно играть в установленную версию.'
     const revision = await readFile(join(target, revisionFile), 'utf8').catch(() => '')
-    if (ready && !repair && revision === commit) return
+    if (ready && revision === commit) return
 
     staging = await mkdtemp(join(parent, '.oldmine-install-'))
     const archive = join(staging, 'client.zip')
     const client = join(staging, 'client')
-    await downloadArchive(repository, commit, archive)
-    const files = await extractClient(archive, client)
+    await downloadArchive(repository, commit ?? `refs/heads/${branch}`, archive)
+    const { files, revision: archiveRevision } = await extractClient(archive, client, isScp(server))
+    if (!commit && !/^[0-9a-f]{40}$/.test(archiveRevision)) throw new Error('Неизвестная версия архива.')
     if (!checkFiles(client).allRequiredExist) throw new Error('Неполный комплект файлов клиента.')
     if (exists) {
       const manifest = await readFile(join(target, '.oldmine-managed'), 'utf8').catch(() => '[]')
       await preserveProfile(target, client, new Set(JSON.parse(manifest)))
     }
     await writeFile(join(client, '.oldmine-managed'), JSON.stringify(files))
-    await writeFile(join(client, revisionFile), commit)
+    await writeFile(join(client, revisionFile), commit ?? archiveRevision)
     if (exists) {
       // Keep the entire old installation available until the next successful replacement.
       if (await folderExists(backup)) await rm(backup, { recursive: true })
@@ -147,7 +157,7 @@ export async function installClient({ repository, branch }, target, checkFiles, 
       throw error
     }
   } catch (error) {
-    if (repair || !ready || !(await folderExists(target))) throw error
+    if (!ready || !(await folderExists(target))) throw error
     console.warn('Client update failed:', error)
     return 'Обновление недоступно. Можно играть в установленную версию.'
   } finally {
