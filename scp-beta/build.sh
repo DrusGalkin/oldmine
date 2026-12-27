@@ -13,5 +13,5 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 javac -encoding UTF-8 -XDignore.symbol.file -cp "$cp" -d "$temp" compat/*.java
 java -cp "$temp:$cp" BuildEffects "$temp"
-(cd "$temp"; jar cf effects.jar wd.class sz.class aam.class iw.class EffectRules.class)
+(cd "$temp"; jar cf effects.jar wd.class sz.class aam.class iw.class EffectRules.class aao.class)
 cp "$temp/effects.jar" EffectsBeta.jar
