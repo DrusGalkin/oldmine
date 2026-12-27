@@ -1,0 +1,25 @@
+Note: server/Server.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+17 achievements
+161 recipes
+173 096 049 106 682 999 131 457 023 053 058 087 111 280 372 629 513 1000 1440 966 002 006 009 015 019 027 073 076 079 080 143 151 261 273 294 310 354 409 472 538 594 789J 822 846 872 914 997 New max size: 484
+New max size: 784
+PASS 47 plans, 65 entities
++ CheckA
+SCPBeta 0.18 | /help | /doc 173 | /spawn
++ CheckB
+Режим выживания
+Творческий режим
++ CheckB
+SCPBeta 0.18 | /help | /doc 173 | /spawn
+Время установлено на 18000
+Время установлено на 0
+Эффект «Скорость»
+COMMAND PASS modes, shared time and effects
+Эффекты сняты
+PASS 2 type -2
++ CheckA
+SCPBeta 0.18 | /help | /doc 173 | /spawn
++ CheckB
+SCPBeta 0.18 | /help | /doc 173 | /spawn
+PASS 0 type -2

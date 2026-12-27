@@ -1,0 +1,395 @@
+SCP slot 0 8400 Документ SCP-173
+SCP slot 1 8401 Документ SCP-096
+SCP slot 2 8402 Документ SCP-049
+SCP slot 3 8403 Документ SCP-106
+SCP slot 4 8404 Документ SCP-682
+SCP slot 5 8405 Документ SCP-999
+SCP slot 6 8406 Документ SCP-131
+SCP slot 7 8407 Документ SCP-457
+SCP slot 8 8408 Документ SCP-023
+SCP slot 9 8409 Документ SCP-053
+SCP slot 10 8410 Документ SCP-058
+SCP slot 11 8411 Документ SCP-087
+SCP slot 12 8412 Документ SCP-111
+SCP slot 13 8413 Документ SCP-280
+SCP slot 14 8414 Документ SCP-372
+SCP slot 15 8415 Документ SCP-629
+SCP slot 16 8416 Документ SCP-513
+SCP slot 17 8417 Документ SCP-1000
+SCP slot 18 8418 Документ SCP-1440
+SCP slot 19 8419 Документ SCP-966
+SCP slot 20 8420 Документ SCP-002
+SCP slot 21 8421 Документ SCP-006
+SCP slot 22 8422 Документ SCP-009
+SCP slot 23 8423 Документ SCP-015
+SCP slot 24 8424 Документ SCP-019
+SCP slot 25 8425 Документ SCP-027
+SCP slot 26 8426 Документ SCP-073
+SCP slot 27 8427 Документ SCP-076
+SCP slot 28 8428 Документ SCP-079
+SCP slot 29 8429 Документ SCP-080
+SCP slot 30 8430 Документ SCP-143
+SCP slot 31 8431 Документ SCP-151
+SCP slot 32 8432 Документ SCP-261
+SCP slot 33 8433 Документ SCP-273
+SCP slot 34 8434 Документ SCP-294
+SCP slot 35 8435 Документ SCP-310
+SCP slot 36 8436 Документ SCP-354
+SCP slot 37 8437 Документ SCP-409
+SCP slot 38 8438 Документ SCP-472
+SCP slot 39 8439 Документ SCP-538
+SCP slot 40 8440 Документ SCP-594
+SCP slot 41 8441 Документ SCP-789J
+SCP slot 42 8442 Документ SCP-822
+SCP slot 43 8443 Документ SCP-846
+SCP slot 44 8444 Документ SCP-872
+SCP slot 45 8445 Документ SCP-914
+SCP slot 46 8446 Документ SCP-997
+SCP slot 47 192 SCP-914 Часовой механизм
+SCP slot 48 193 SCP-261 Торговый автомат
+SCP slot 49 195 SCP Сирена
+SCP slot 50 191 SCP Укреплённое железо
+SCP slot 51 194 SCP Корпус механизма
+SCP slot 52 196 SCP Решётка
+SCP slot 53 200 SCP Считыватель карт 1
+SCP slot 54 201 SCP Считыватель карт 2
+SCP slot 55 202 SCP Считыватель карт 3
+SCP slot 56 203 SCP Считыватель карт Омни
+SCP slot 57 8274 Карта доступа SCP 1
+SCP slot 58 8275 Карта доступа SCP 2
+SCP slot 59 8276 Карта доступа SCP 3
+SCP slot 60 8277 Карта доступа SCP Омни
+SCP slot 61 204 SCP Блок крови
+SCP slot 62 205 SCP Ржавое железо
+SCP slot 63 206 SCP Гранит
+SCP slot 64 207 SCP Плоть
+SCP slot 65 208 SCP Кость
+SCP slot 66 209 Трубы SCP-015
+SCP slot 67 210 Красный лёд SCP-009
+SCP slot 68 8628 Антидот SCP-009
+SCP slot 69 211 Ваза SCP-019
+SCP slot 70 212 Саркофаг SCP-076
+SCP slot 71 213 Терминал SCP-079
+SCP slot 72 214 Саженец SCP-143
+SCP slot 73 215 Картина SCP-151
+SCP slot 74 216 Свеча SCP-310
+SCP slot 75 217 Кристалл SCP-409
+SCP slot 76 218 Колокольчик SCP-513
+SCP slot 77 219 SCP-789-J
+SCP slot 78 220 SCP Унитаз
+SCP slot 79 221 Стол документов SCP
+SCP slot 80 222 Древесина SCP-143
+SCP slot 81 223 Источник SCP-006
+SCP slot 82 224 Красное озеро SCP-354
+SCP slot 83 225 Кофейный автомат SCP-294
+SCP slot 84 231 SCP Мрамор
+SCP slot 85 232 SCP Каменный стол
+SCP slot 86 233 SCP Деревянный стол
+SCP slot 87 234 SCP Гранитный стол
+SCP slot 88 235 SCP Мраморный стол
+SCP slot 89 236 SCP Мраморный стул
+SCP slot 90 237 SCP Деревянный стул
+SCP slot 91 238 SCP Каменный стул
+SCP slot 92 239 SCP Полка
+SCP slot 93 240 SCP Дубовая полка
+SCP slot 94 241 SCP Еловая полка
+SCP slot 95 242 SCP Берёзовая полка
+SCP slot 96 243 SCP Полка из тропического дерева
+SCP slot 97 244 Плакат SCP-173
+SCP slot 98 245 Плакат SCP-106
+SCP slot 99 246 Плакат SCP-079
+SCP slot 100 247 Плакат SCP-914
+SCP slot 101 248 Плакат SCP-372
+SCP slot 102 249 SCP Пульт дверей
+SCP slot 103 250 SCP Ржавая дверь
+SCP slot 104 251 SCP Раздвижная дверь
+SCP slot 105 252 SCP Дым
+SCP slot 106 253 SCP Вечный огонь
+SCP slot 107 254 Камень с SCP-019-2
+SCP slot 108 8630 SCP-294 Чёрный кофе
+SCP slot 109 8631 SCP-294 Яблочный сок
+SCP slot 110 8632 SCP-294 Энергетик
+SCP slot 111 8633 SCP-294 Лёгкое перо
+SCP slot 112 8634 SCP-294 Жидкое железо
+SCP slot 113 8635 SCP-294 Алмазный настой
+SCP slot 114 8700 SCP-294 Кровавый настой
+SCP slot 115 8701 SCP-294 Мицелий
+SCP slot 116 8702 SCP-294 Адский кофе
+SCP slot 117 8703 SCP-294 Угольный чай
+SCP slot 118 8704 SCP-294 Кактусовый сок
+SCP slot 119 8705 SCP-294 Жидкое золото
+SCP slot 120 8706 SCP-294 Золотой сок
+SCP slot 121 8707 SCP-294 Обсидиан
+SCP slot 122 8708 SCP-294 Песок душ
+SCP slot 123 8709 SCP-294 Светопыль
+SCP slot 124 8710 SCP-294 Жидкое стекло
+SCP slot 125 8711 SCP-294 Тыквенный сок
+SCP slot 126 8712 SCP-294 Грибной яд
+SCP slot 127 8713 SCP-294 Кристалл
+SCP slot 128 8714 SCP-294 Жидкая глина
+SCP slot 129 8715 SCP-294 Мёртвая вода
+SCP slot 130 8716 SCP-294 Разряд
+SCP slot 131 8717 SCP-294 Паутина
+SCP slot 132 8718 SCP-294 Костный отвар
+SCP slot 133 8719 SCP-294 Слизь
+SCP slot 134 228 Кактус-мина SCP-822
+SCP slot 135 229 Листья SCP-143
+SCP slot 136 230 Доски SCP-143
+SCP slot 137 8640 Ведро SCP-143 с SCP-006
+SCP slot 138 8641 Инфракрасные очки SCP
+SCP slot 139 8642 Гаечный ключ SCP
+SCP slot 140 8643 SCP-1023-ARC
+SCP slot 141 8644 Колокольчик SCP-662
+SCP slot 142 8645 Меч SCP-143
+SCP slot 143 8646 Кирка SCP-143
+SCP slot 144 8647 Топор SCP-143
+SCP slot 145 8648 Лопата SCP-143
+SCP slot 146 8649 SCP-217 ДНК свиньи
+SCP slot 147 8650 SCP-217 ДНК паука
+SCP slot 148 8651 SCP-217 ДНК зомби
+SCP slot 149 8652 SCP-217 ДНК коровы
+SCP slot 150 8653 SCP-217 ДНК крипера
+SCP slot 151 8654 SCP-217 ДНК человека
+SCP slot 152 8655 Ведро SCP-143
+SCP slot 153 8656 Ведро SCP-143 с водой
+SCP slot 154 8657 Ведро SCP-143 с SCP-006
+SCP slot 155 8658 Ведро SCP-143 с SCP-354
+SCP slot 156 8659 Усиленный ключ SCP
+SCP slot 157 8660 SCP-500 Опасная таблетка
+SCP slot 158 8661 SCP-294 Пустой стакан
+SCP slot 159 8662 Микросхема SCP
+SCP slot 160 8663 Документ SCP-912
+SCP slot 161 8664 Пластинка SCP-106
+SCP slot 162 8665 Пластинка SCP-173
+SCP slot 163 8666 Пластинка SCP-914
+SCP slot 164 8667 Пластинка SCP-173E
+SCP slot 165 8668 Пластинка SCP-789J
+SCP slot 166 8669 Пластинка SCP-079
+SCP slot 167 8670 Случайный плакат SCP
+SCP slot 168 8671 Памятка SCP-500
+SCP slot 169 8672 Памятка SCP-063
+SCP slot 170 8673 Памятка SCP-1025
+SCP slot 171 8674 Памятка SCP-109
+SCP slot 172 8675 Памятка SCP-000-J
+SCP slot 173 8676 Памятка SCP-50-AE-J
+SCP slot 174 8677 Памятка SCP-420-J
+SCP slot 175 8678 Памятка SCP-458
+SCP slot 176 8679 Памятка SCP-217
+SCP slot 177 8680 Памятка SCP-912
+SCP slot 178 226 Электрическая шерсть SCP-594
+SCP slot 179 227 Столб пепла SCP-273
+SCP slot 180 8629 Ведро SCP-143 с SCP-354
+SCP slot 181 8600 SCP-500 Панацея
+SCP slot 182 8601 SCP-063 Зубная щётка
+SCP slot 183 8602 SCP-1025 Энциклопедия болезней
+SCP slot 184 8603 SCP-109 Бездонная фляга
+SCP slot 185 8604 SCP-000-J Каталог
+SCP slot 186 8605 SCP-50-AE-J
+SCP slot 187 8606 SCP-420-J
+SCP slot 188 8607 SCP-458 Коробка с пиццей
+SCP slot 189 8608 SCP-217 Часовой вирус
+SCP slot 190 8609 SCP-427 Медальон
+SCP slot 191 8610 Документ SCP-500 Панацея
+SCP slot 192 8611 Документ SCP-063 Зубная щётка
+SCP slot 193 8612 Документ SCP-1025 Энциклопедия болезней
+SCP slot 194 8613 Документ SCP-109 Бездонная фляга
+SCP slot 195 8614 Документ SCP-000-J Каталог
+SCP slot 196 8615 Документ SCP-50-AE-J
+SCP slot 197 8616 Документ SCP-420-J
+SCP slot 198 8617 Документ SCP-458 Коробка с пиццей
+SCP slot 199 8618 Документ SCP-217 Часовой вирус
+SCP slot 200 8619 Документ SCP-427 Медальон
+SCP slot 201 8620 Шлем класса D
+SCP slot 202 8621 Нагрудник класса D
+SCP slot 203 8622 Поножи класса D
+SCP slot 204 8623 Ботинки класса D
+SCP slot 205 8624 Шлем SCP-912
+SCP slot 206 8625 Нагрудник SCP-912
+SCP slot 207 8626 Поножи SCP-912
+SCP slot 208 8627 Ботинки SCP-912
+SCP slot 209 8500 Жемчуг SCP-173
+SCP slot 210 8501 Жемчуг SCP-096
+SCP slot 211 8502 Жемчуг SCP-049
+SCP slot 212 8503 Жемчуг SCP-106
+SCP slot 213 8505 Жемчуг SCP-999
+SCP slot 214 8506 Жемчуг SCP-131
+SCP slot 215 8507 Жемчуг SCP-457
+SCP slot 216 8508 Жемчуг SCP-023
+SCP slot 217 8509 Жемчуг SCP-053
+SCP slot 218 8510 Жемчуг SCP-058
+SCP slot 219 8511 Жемчуг SCP-087
+SCP slot 220 8512 Жемчуг SCP-111
+SCP slot 221 8513 Жемчуг SCP-280
+SCP slot 222 8514 Жемчуг SCP-372
+SCP slot 223 8515 Жемчуг SCP-629
+SCP slot 224 8516 Жемчуг SCP-513
+SCP slot 225 8517 Жемчуг SCP-1000
+SCP slot 226 8519 Жемчуг SCP-966
+SCP slot 227 8520 Жемчуг SCP-002
+SCP slot 228 8521 Жемчуг SCP-006
+SCP slot 229 8522 Жемчуг SCP-009
+SCP slot 230 8523 Жемчуг SCP-015
+SCP slot 231 8524 Жемчуг SCP-019
+SCP slot 232 8525 Жемчуг SCP-027
+SCP slot 233 8526 Жемчуг SCP-073
+SCP slot 234 8527 Жемчуг SCP-076
+SCP slot 235 8528 Жемчуг SCP-079
+SCP slot 236 8529 Жемчуг SCP-080
+SCP slot 237 8530 Жемчуг SCP-143
+SCP slot 238 8531 Жемчуг SCP-151
+SCP slot 239 8532 Жемчуг SCP-261
+SCP slot 240 8533 Жемчуг SCP-273
+SCP slot 241 8534 Жемчуг SCP-294
+SCP slot 242 8535 Жемчуг SCP-310
+SCP slot 243 8536 Жемчуг SCP-354
+SCP slot 244 8537 Жемчуг SCP-409
+SCP slot 245 8538 Жемчуг SCP-472
+SCP slot 246 8539 Жемчуг SCP-538
+SCP slot 247 8540 Жемчуг SCP-594
+SCP slot 248 8541 Жемчуг SCP-789J
+SCP slot 249 8542 Жемчуг SCP-822
+SCP slot 250 8544 Жемчуг SCP-872
+SCP slot 251 8545 Жемчуг SCP-914
+SCP slot 252 8546 Жемчуг SCP-997
+SCP CHECK OK
+RUINS PASS 47 plans, mobs, signs, chests, granite, 2 natural in 7 candidates
+READERS PASS 4 tiers x 6 faces
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM Доступ запрещён. Нужна карта уровня 2
+DOOR TEST OK
+ROOM SCP-096 создан | Карта уровня 2 и выше
+ROOM SCP-049 создан | Карта уровня 2 и выше
+ROOM SCP-106 создан | Карта уровня 3 и выше
+ROOM SCP-682 создан
+ROOM SCP-999 создан
+ROOM SCP-131 создан
+ROOM SCP-457 создан | Карта уровня 3 и выше
+ROOM SCP-023 создан | Карта уровня 2 и выше
+ROOM SCP-053 создан | Карта уровня 2 и выше
+ROOM SCP-058 создан | Карта уровня 3 и выше
+ROOM SCP-087 создан | Карта уровня 2 и выше
+ROOM SCP-111 создан
+111 PASS legacy repair and modified floor protection
+ROOM SCP-280 создан | Карта уровня 3 и выше
+ROOM SCP-372 создан | Карта уровня 2 и выше
+ROOM SCP-629 создан | Карта уровня 1 и выше
+ROOM SCP-513 создан | Карта уровня 2 и выше
+ROOM SCP-1000 создан
+ROOM SCP-1440 создан
+ROOM SCP-966 создан | Карта уровня 2 и выше
+ROOM SCP-002 создан | Карта уровня 2 и выше
+ROOM SCP-006 создан
+ROOM SCP-009 создан
+ROOM SCP-015 создан | Карта уровня 2 и выше
+ROOM SCP-019 создан | Карта уровня 3 и выше
+ROOM SCP-027 создан | Карта уровня 2 и выше
+ROOM SCP-073 создан | Карта уровня 2 и выше
+ROOM SCP-076 создан | Карта уровня 3 и выше
+ROOM SCP-079 создан | Карта уровня 2 и выше
+ROOM SCP-080 создан | Карта уровня 2 и выше
+ROOM SCP-143 создан
+ROOM SCP-151 создан | Карта уровня 2 и выше
+ROOM SCP-261 создан
+ROOM SCP-273 создан | Карта уровня 2 и выше
+ROOM SCP-294 создан
+ROOM SCP-310 создан | Карта уровня 2 и выше
+ROOM SCP-354 создан
+ROOM SCP-409 создан | Карта уровня 3 и выше
+ROOM SCP-472 создан | Карта уровня 2 и выше
+ROOM SCP-538 создан | Карта уровня 2 и выше
+ROOM SCP-594 создан
+ROOM SCP-789J создан
+ROOM SCP-822 создан
+ROOM SCP-846 создан | Карта уровня 1 и выше
+ROOM SCP-872 создан
+ROOM SCP-914 создан
+ROOM SCP-997 создан | Карта уровня 1 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+ROOM SCP-173 создан | Карта уровня 2 и выше
+310 PASS bounds, nonopaque, old fire, glass, particles, world and inventory
+143 PASS crossed plant, transparent leaves, grass, no collision, growth and bone meal
+ROOM SCP-261 создан
+ROOM SCP-261 создан
+ROOM SCP-261 создан
+ROOM SCP-261 создан
+ROOM SCP-294 создан
+ROOM SCP-294 создан
+ROOM SCP-294 создан
+ROOM SCP-294 создан
+ROOM Чёрный кофе - Скорость, 20 с
+ROOM Яблочный сок - Регенерация III, 30 с
+ROOM Энергетик - Скорость IV, 30 с
+ROOM Лёгкое перо - Прыжок III, 30 с
+ROOM Жидкое железо - Сила III, 30 с
+ROOM Алмазный настой - Спешка VI, 50 с
+ROOM Кровавый настой - Камень крови, 600 с
+ROOM Мицелий - Тошнота III, 30 с
+ROOM Адский кофе - Огнестойкость, 30 с
+ROOM Угольный чай - Слабость III, 30 с
+ROOM Кактусовый сок - Урон III, 30 с
+ROOM Жидкое золото - Скорость II, 10 с
+ROOM Золотой сок - Лечение III, 30 с
+ROOM Обсидиан - Защита VI, 30 с
+ROOM Песок душ - Медлительность, 30 с
+ROOM Светопыль - Слепота, 30 с
+ROOM Жидкое стекло - Под водой, 30 с
+ROOM Тыквенный сок - Тряска, 5 с
+ROOM Грибной яд - Яд III, 30 с
+ROOM Кристалл - Кристаллизация, 3 с
+ROOM Жидкая глина - Яд II, 17 с
+ROOM Мёртвая вода - Голод III, 50 с
+ROOM Разряд - Разряд, 5 с
+ROOM Паутина - Медлительность, 8 с
+ROOM Костный отвар - Скелет, 30 с
+ROOM Слизь - Липкость, 30 с
+294 PASS four rotations, collision, nonopaque, 26 drinks and ingredients
+ROTATIONS AND OVERWRITE CHECKS OK
+261 PASS four rotations, collision, inventory and world renderer
+ROOMS PASSED 47
+096 PASS: [scpb.096cry, scpb.096cry, scpb.096seen, scpb.096scream, scpb.096scream] chase z=9.34638089208849
+ROOM Открыто дверей — 1
+ROOM Закрыто дверей — 1
+ROOM Открыто дверей — 1
+ROOM Закрыто дверей — 1
+EFFECTS PASS 31 IDs, resistance, fire, jump, strength and weakness
+REGISTRY PASS 253 entries, 61 blocks, mesh, shelf NBT, doors, six records
+ROOM SCP-073: Пожалуйста, не делайте так. Мне больно.
+ROOM SCP-629: Спасибо за ремонт!
+BEHAVIOR PASS 015 wall and hit, 019 leap, 966 IR
+DOCUMENT PASS 912 and 079 chat
+LEGACY PASS 006 019 073 076 143 217 427 513 629 822
+058 PASS leap, face grab, release, climb, poison
+087 PASS lights, floor, immunity, glow
+280 PASS immunity, dark approach, escape from light
+594 PASS shock, shears, drops, armor, NBT, regrowth
+ROOM SCP-273: Спасибо за еду!
+273 PASS hunger, feeding, aggression, NBT, pillar and return
+354 PASS liquid, flow, bucket, lock, blindness, damage, four monsters
+ROOM Ещё слитков для SCP-131: 2
+ROOM Ещё слитков для SCP-131: 1
+ROOM Вы приручили SCP-131!
+ROOM SCP-049: вы заражены чумой!
+ROOM SCP-106: найдите выход с золотым порогом.
+ROOM SCP-106 вышел за вами. Бегите!
+ROOM SCP-106: найдите выход с золотым порогом.
+ROOM SCP-106 преследует вас!
+106 PASS 48,65,80 threshold, pursuit, save and reuse
+MOBS PASS 173 immunity, 131 tame + watch, 049 plague + cure, 999 healing, 106 maze + chase
+009 PASS 35 blocks, original 100 samples, chain spread, water and steel intact
+COMMAND PASS creative survival time set/add effects
+SERUM PASS [1, 40, 180, 409, 737] + 5600 legacy cells
+ROOM SCP-409: кристаллизация!
+409 PASS spread, granite, bedrock, chest, 6 animal skins, NBT, freeze, recovery, animal and player health, armor
+ROOM Хозяин SCP-111: Player
+111 PASS apple, NBT, owner, mount, floor, low seat, steer, jump, auto step, wall, dismount
+MENUS PASS 079 1025 662 000-J 914
+COFFEE PASS menu
+FILTER PASS 192 removed, 234 retained
+RU PASS 253 SCP labels and effects
+TABS PASS 253 items, pickup, switching, scroll and resize

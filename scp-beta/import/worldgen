@@ -1,0 +1,874 @@
+Compiled from "SCPWorldGen006.java"
+public class SCPCraft.worldgen.SCPWorldGen006 extends abm {
+  private int blockIndex;
+
+  public SCPCraft.worldgen.SCPWorldGen006(int);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method abm."<init>":()V
+       4: aload_0
+       5: iload_1
+       6: putfield      #2                  // Field blockIndex:I
+       9: return
+
+  public boolean a(yc, java.util.Random, int, int, int);
+    Code:
+       0: aload_1
+       1: iload_3
+       2: iload         4
+       4: iconst_1
+       5: isub
+       6: iload         5
+       8: invokevirtual #3                  // Method yc.t:(III)Z
+      11: ifeq          270
+      14: aload_1
+      15: iload_3
+      16: iload         4
+      18: iconst_1
+      19: isub
+      20: iload         5
+      22: invokevirtual #4                  // Method yc.g:(III)Lagi;
+      25: getstatic     #5                  // Field agi.j:Lagi;
+      28: if_acmpne     48
+      31: aload_1
+      32: iload_3
+      33: iload         4
+      35: iconst_1
+      36: isub
+      37: iload         5
+      39: invokevirtual #4                  // Method yc.g:(III)Lagi;
+      42: getstatic     #6                  // Field agi.k:Lagi;
+      45: if_acmpeq     270
+      48: aload_1
+      49: iload_3
+      50: iload         4
+      52: iload         5
+      54: getstatic     #7                  // Field SCPCraft/mod_SCP.SCP006Flowing:Lamq;
+      57: getfield      #8                  // Field amq.cm:I
+      60: invokevirtual #9                  // Method yc.e:(IIII)Z
+      63: pop
+      64: aload_1
+      65: iload_3
+      66: iload         4
+      68: iload         5
+      70: iconst_1
+      71: iadd
+      72: iconst_0
+      73: invokevirtual #9                  // Method yc.e:(IIII)Z
+      76: pop
+      77: aload_1
+      78: iload_3
+      79: iconst_1
+      80: isub
+      81: iload         4
+      83: iload         5
+      85: iconst_1
+      86: iadd
+      87: iconst_0
+      88: invokevirtual #9                  // Method yc.e:(IIII)Z
+      91: pop
+      92: aload_1
+      93: iload_3
+      94: iload         4
+      96: iload         5
+      98: iconst_2
+      99: iadd
+     100: iconst_0
+     101: invokevirtual #9                  // Method yc.e:(IIII)Z
+     104: pop
+     105: aload_1
+     106: iload_3
+     107: iconst_1
+     108: iadd
+     109: iload         4
+     111: iload         5
+     113: iconst_2
+     114: iadd
+     115: iconst_0
+     116: invokevirtual #9                  // Method yc.e:(IIII)Z
+     119: pop
+     120: aload_1
+     121: iload_3
+     122: iconst_2
+     123: iadd
+     124: iload         4
+     126: iload         5
+     128: iconst_2
+     129: iadd
+     130: iconst_0
+     131: invokevirtual #9                  // Method yc.e:(IIII)Z
+     134: pop
+     135: aload_1
+     136: iload_3
+     137: iconst_3
+     138: iadd
+     139: iload         4
+     141: iload         5
+     143: iconst_2
+     144: iadd
+     145: iconst_0
+     146: invokevirtual #9                  // Method yc.e:(IIII)Z
+     149: pop
+     150: aload_1
+     151: iload_3
+     152: iconst_2
+     153: iadd
+     154: iload         4
+     156: iload         5
+     158: iconst_3
+     159: iadd
+     160: iconst_0
+     161: invokevirtual #9                  // Method yc.e:(IIII)Z
+     164: pop
+     165: bipush        -5
+     167: istore        6
+     169: iload         6
+     171: iconst_5
+     172: if_icmpgt     268
+     175: bipush        -5
+     177: istore        7
+     179: iload         7
+     181: iconst_5
+     182: if_icmpgt     262
+     185: aload_1
+     186: iload_3
+     187: iload         6
+     189: iadd
+     190: iload         4
+     192: iload         5
+     194: iload         7
+     196: iadd
+     197: invokevirtual #10                 // Method yc.a:(III)I
+     200: ifeq          256
+     203: aload_1
+     204: iload_3
+     205: iload         6
+     207: iadd
+     208: iload         4
+     210: iconst_1
+     211: iadd
+     212: iload         5
+     214: iload         7
+     216: iadd
+     217: invokevirtual #10                 // Method yc.a:(III)I
+     220: ifne          256
+     223: aload_2
+     224: iconst_3
+     225: invokevirtual #11                 // Method java/util/Random.nextInt:(I)I
+     228: ifne          256
+     231: aload_1
+     232: iload_3
+     233: iload         6
+     235: iadd
+     236: iload         4
+     238: iconst_1
+     239: iadd
+     240: iload         5
+     242: iload         7
+     244: iadd
+     245: getstatic     #12                 // Field amq.aa:Lamm;
+     248: getfield      #13                 // Field amm.cm:I
+     251: iconst_1
+     252: invokevirtual #14                 // Method yc.d:(IIIII)Z
+     255: pop
+     256: iinc          7, 1
+     259: goto          179
+     262: iinc          6, 1
+     265: goto          169
+     268: iconst_1
+     269: ireturn
+     270: iconst_0
+     271: ireturn
+}
+Compiled from "SCPWorldGenSCP354.java"
+public class SCPCraft.worldgen.SCPWorldGenSCP354 extends abm {
+  private int blockIndex;
+
+  public SCPCraft.worldgen.SCPWorldGenSCP354(int);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method abm."<init>":()V
+       4: aload_0
+       5: iload_1
+       6: putfield      #2                  // Field blockIndex:I
+       9: return
+
+  public boolean a(yc, java.util.Random, int, int, int);
+    Code:
+       0: iinc          3, -8
+       3: iinc          4, -4
+       6: sipush        4096
+       9: newarray       boolean
+      11: astore        6
+      13: aload_2
+      14: iconst_4
+      15: invokevirtual #3                  // Method java/util/Random.nextInt:(I)I
+      18: iconst_4
+      19: iadd
+      20: istore        7
+      22: iconst_0
+      23: istore        8
+      25: iload         8
+      27: iload         7
+      29: if_icmpge     297
+      32: aload_2
+      33: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+      36: ldc2_w        #5                  // double 6.0d
+      39: dmul
+      40: ldc2_w        #7                  // double 3.0d
+      43: dadd
+      44: dstore        9
+      46: aload_2
+      47: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+      50: ldc2_w        #9                  // double 4.0d
+      53: dmul
+      54: ldc2_w        #11                 // double 2.0d
+      57: dadd
+      58: dstore        11
+      60: aload_2
+      61: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+      64: ldc2_w        #5                  // double 6.0d
+      67: dmul
+      68: ldc2_w        #7                  // double 3.0d
+      71: dadd
+      72: dstore        13
+      74: aload_2
+      75: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+      78: ldc2_w        #13                 // double 16.0d
+      81: dload         9
+      83: dsub
+      84: ldc2_w        #11                 // double 2.0d
+      87: dsub
+      88: dmul
+      89: dconst_1
+      90: dadd
+      91: dload         9
+      93: ldc2_w        #11                 // double 2.0d
+      96: ddiv
+      97: dadd
+      98: dstore        15
+     100: aload_2
+     101: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+     104: ldc2_w        #15                 // double 8.0d
+     107: dload         11
+     109: dsub
+     110: ldc2_w        #9                  // double 4.0d
+     113: dsub
+     114: dmul
+     115: ldc2_w        #11                 // double 2.0d
+     118: dadd
+     119: dload         11
+     121: ldc2_w        #11                 // double 2.0d
+     124: ddiv
+     125: dadd
+     126: dstore        17
+     128: aload_2
+     129: invokevirtual #4                  // Method java/util/Random.nextDouble:()D
+     132: ldc2_w        #13                 // double 16.0d
+     135: dload         13
+     137: dsub
+     138: ldc2_w        #11                 // double 2.0d
+     141: dsub
+     142: dmul
+     143: dconst_1
+     144: dadd
+     145: dload         13
+     147: ldc2_w        #11                 // double 2.0d
+     150: ddiv
+     151: dadd
+     152: dstore        19
+     154: iconst_1
+     155: istore        21
+     157: iload         21
+     159: bipush        15
+     161: if_icmpge     291
+     164: iconst_1
+     165: istore        22
+     167: iload         22
+     169: bipush        15
+     171: if_icmpge     285
+     174: iconst_1
+     175: istore        23
+     177: iload         23
+     179: bipush        7
+     181: if_icmpge     279
+     184: iload         21
+     186: i2d
+     187: dload         15
+     189: dsub
+     190: dload         9
+     192: ldc2_w        #11                 // double 2.0d
+     195: ddiv
+     196: ddiv
+     197: dstore        24
+     199: iload         23
+     201: i2d
+     202: dload         17
+     204: dsub
+     205: dload         11
+     207: ldc2_w        #11                 // double 2.0d
+     210: ddiv
+     211: ddiv
+     212: dstore        26
+     214: iload         22
+     216: i2d
+     217: dload         19
+     219: dsub
+     220: dload         13
+     222: ldc2_w        #11                 // double 2.0d
+     225: ddiv
+     226: ddiv
+     227: dstore        28
+     229: dload         24
+     231: dload         24
+     233: dmul
+     234: dload         26
+     236: dload         26
+     238: dmul
+     239: dadd
+     240: dload         28
+     242: dload         28
+     244: dmul
+     245: dadd
+     246: dstore        30
+     248: dload         30
+     250: dconst_1
+     251: dcmpg
+     252: ifge          273
+     255: aload         6
+     257: iload         21
+     259: bipush        16
+     261: imul
+     262: iload         22
+     264: iadd
+     265: bipush        8
+     267: imul
+     268: iload         23
+     270: iadd
+     271: iconst_1
+     272: bastore
+     273: iinc          23, 1
+     276: goto          177
+     279: iinc          22, 1
+     282: goto          167
+     285: iinc          21, 1
+     288: goto          157
+     291: iinc          8, 1
+     294: goto          25
+     297: iconst_0
+     298: istore        8
+     300: iload         8
+     302: bipush        16
+     304: if_icmpge     609
+     307: iconst_0
+     308: istore        9
+     310: iload         9
+     312: bipush        16
+     314: if_icmpge     603
+     317: iconst_0
+     318: istore        10
+     320: iload         10
+     322: bipush        8
+     324: if_icmpge     597
+     327: aload         6
+     329: iload         8
+     331: bipush        16
+     333: imul
+     334: iload         9
+     336: iadd
+     337: bipush        8
+     339: imul
+     340: iload         10
+     342: iadd
+     343: baload
+     344: ifne          519
+     347: iload         8
+     349: bipush        15
+     351: if_icmpge     376
+     354: aload         6
+     356: iload         8
+     358: iconst_1
+     359: iadd
+     360: bipush        16
+     362: imul
+     363: iload         9
+     365: iadd
+     366: bipush        8
+     368: imul
+     369: iload         10
+     371: iadd
+     372: baload
+     373: ifne          515
+     376: iload         8
+     378: ifle          403
+     381: aload         6
+     383: iload         8
+     385: iconst_1
+     386: isub
+     387: bipush        16
+     389: imul
+     390: iload         9
+     392: iadd
+     393: bipush        8
+     395: imul
+     396: iload         10
+     398: iadd
+     399: baload
+     400: ifne          515
+     403: iload         9
+     405: bipush        15
+     407: if_icmpge     432
+     410: aload         6
+     412: iload         8
+     414: bipush        16
+     416: imul
+     417: iload         9
+     419: iconst_1
+     420: iadd
+     421: iadd
+     422: bipush        8
+     424: imul
+     425: iload         10
+     427: iadd
+     428: baload
+     429: ifne          515
+     432: iload         9
+     434: ifle          459
+     437: aload         6
+     439: iload         8
+     441: bipush        16
+     443: imul
+     444: iload         9
+     446: iconst_1
+     447: isub
+     448: iadd
+     449: bipush        8
+     451: imul
+     452: iload         10
+     454: iadd
+     455: baload
+     456: ifne          515
+     459: iload         10
+     461: bipush        7
+     463: if_icmpge     488
+     466: aload         6
+     468: iload         8
+     470: bipush        16
+     472: imul
+     473: iload         9
+     475: iadd
+     476: bipush        8
+     478: imul
+     479: iload         10
+     481: iconst_1
+     482: iadd
+     483: iadd
+     484: baload
+     485: ifne          515
+     488: iload         10
+     490: ifle          519
+     493: aload         6
+     495: iload         8
+     497: bipush        16
+     499: imul
+     500: iload         9
+     502: iadd
+     503: bipush        8
+     505: imul
+     506: iload         10
+     508: iconst_1
+     509: isub
+     510: iadd
+     511: baload
+     512: ifeq          519
+     515: iconst_1
+     516: goto          520
+     519: iconst_0
+     520: istore        11
+     522: iload         11
+     524: ifne          530
+     527: goto          591
+     530: aload_1
+     531: iload_3
+     532: iload         8
+     534: iadd
+     535: iload         4
+     537: iload         10
+     539: iadd
+     540: iload         5
+     542: iload         9
+     544: iadd
+     545: invokevirtual #17                 // Method yc.g:(III)Lagi;
+     548: astore        12
+     550: iload         10
+     552: iconst_4
+     553: if_icmpge     591
+     556: aload         12
+     558: invokevirtual #18                 // Method agi.a:()Z
+     561: ifne          591
+     564: aload_1
+     565: iload_3
+     566: iload         8
+     568: iadd
+     569: iload         4
+     571: iload         10
+     573: iadd
+     574: iload         5
+     576: iload         9
+     578: iadd
+     579: invokevirtual #19                 // Method yc.a:(III)I
+     582: aload_0
+     583: getfield      #2                  // Field blockIndex:I
+     586: if_icmpeq     591
+     589: iconst_0
+     590: ireturn
+     591: iinc          10, 1
+     594: goto          320
+     597: iinc          9, 1
+     600: goto          310
+     603: iinc          8, 1
+     606: goto          300
+     609: iconst_0
+     610: istore        8
+     612: iload         8
+     614: bipush        16
+     616: if_icmpge     710
+     619: iconst_0
+     620: istore        9
+     622: iload         9
+     624: bipush        16
+     626: if_icmpge     704
+     629: iconst_0
+     630: istore        10
+     632: iload         10
+     634: bipush        8
+     636: if_icmpge     698
+     639: aload         6
+     641: iload         8
+     643: bipush        16
+     645: imul
+     646: iload         9
+     648: iadd
+     649: bipush        8
+     651: imul
+     652: iload         10
+     654: iadd
+     655: baload
+     656: ifeq          692
+     659: aload_1
+     660: iload_3
+     661: iload         8
+     663: iadd
+     664: iload         4
+     666: iload         10
+     668: iadd
+     669: iload         5
+     671: iload         9
+     673: iadd
+     674: iload         10
+     676: iconst_4
+     677: if_icmpge     687
+     680: aload_0
+     681: getfield      #2                  // Field blockIndex:I
+     684: goto          688
+     687: iconst_0
+     688: invokevirtual #20                 // Method yc.b:(IIII)Z
+     691: pop
+     692: iinc          10, 1
+     695: goto          632
+     698: iinc          9, 1
+     701: goto          622
+     704: iinc          8, 1
+     707: goto          612
+     710: iconst_0
+     711: istore        8
+     713: iload         8
+     715: bipush        16
+     717: if_icmpge     920
+     720: iconst_0
+     721: istore        9
+     723: iload         9
+     725: bipush        16
+     727: if_icmpge     914
+     730: iconst_4
+     731: istore        10
+     733: iload         10
+     735: bipush        8
+     737: if_icmpge     908
+     740: aload         6
+     742: iload         8
+     744: bipush        16
+     746: imul
+     747: iload         9
+     749: iadd
+     750: bipush        8
+     752: imul
+     753: iload         10
+     755: iadd
+     756: baload
+     757: ifeq          902
+     760: aload_1
+     761: iload_3
+     762: iload         8
+     764: iadd
+     765: iload         4
+     767: iload         10
+     769: iadd
+     770: iconst_1
+     771: isub
+     772: iload         5
+     774: iload         9
+     776: iadd
+     777: invokevirtual #19                 // Method yc.a:(III)I
+     780: getstatic     #21                 // Field amq.y:Lamq;
+     783: getfield      #22                 // Field amq.cm:I
+     786: if_icmpne     902
+     789: aload_1
+     790: getstatic     #23                 // Field yo.a:Lyo;
+     793: iload_3
+     794: iload         8
+     796: iadd
+     797: iload         4
+     799: iload         10
+     801: iadd
+     802: iload         5
+     804: iload         9
+     806: iadd
+     807: invokevirtual #24                 // Method yc.b:(Lyo;III)I
+     810: ifgt          816
+     813: goto          902
+     816: aload_1
+     817: iload_3
+     818: iload         8
+     820: iadd
+     821: iload         5
+     823: iload         9
+     825: iadd
+     826: invokevirtual #25                 // Method yc.a:(II)Lyy;
+     829: astore        11
+     831: aload         11
+     833: getfield      #26                 // Field yy.A:B
+     836: getstatic     #27                 // Field amq.bB:Lalg;
+     839: getfield      #28                 // Field alg.cm:I
+     842: if_icmpne     875
+     845: aload_1
+     846: iload_3
+     847: iload         8
+     849: iadd
+     850: iload         4
+     852: iload         10
+     854: iadd
+     855: iconst_1
+     856: isub
+     857: iload         5
+     859: iload         9
+     861: iadd
+     862: getstatic     #27                 // Field amq.bB:Lalg;
+     865: getfield      #28                 // Field alg.cm:I
+     868: invokevirtual #20                 // Method yc.b:(IIII)Z
+     871: pop
+     872: goto          902
+     875: aload_1
+     876: iload_3
+     877: iload         8
+     879: iadd
+     880: iload         4
+     882: iload         10
+     884: iadd
+     885: iconst_1
+     886: isub
+     887: iload         5
+     889: iload         9
+     891: iadd
+     892: getstatic     #29                 // Field amq.x:Lakj;
+     895: getfield      #30                 // Field akj.cm:I
+     898: invokevirtual #20                 // Method yc.b:(IIII)Z
+     901: pop
+     902: iinc          10, 1
+     905: goto          733
+     908: iinc          9, 1
+     911: goto          723
+     914: iinc          8, 1
+     917: goto          713
+     920: getstatic     #31                 // Field amq.p:[Lamq;
+     923: aload_0
+     924: getfield      #2                  // Field blockIndex:I
+     927: aaload
+     928: getfield      #32                 // Field amq.cB:Lagi;
+     931: getstatic     #33                 // Field SCPCraft/mod_SCP.SCP354:Lagi;
+     934: if_acmpne     1248
+     937: iconst_0
+     938: istore        8
+     940: iload         8
+     942: bipush        16
+     944: if_icmpge     1248
+     947: iconst_0
+     948: istore        9
+     950: iload         9
+     952: bipush        16
+     954: if_icmpge     1242
+     957: iconst_0
+     958: istore        10
+     960: iload         10
+     962: bipush        8
+     964: if_icmpge     1236
+     967: aload         6
+     969: iload         8
+     971: bipush        16
+     973: imul
+     974: iload         9
+     976: iadd
+     977: bipush        8
+     979: imul
+     980: iload         10
+     982: iadd
+     983: baload
+     984: ifne          1159
+     987: iload         8
+     989: bipush        15
+     991: if_icmpge     1016
+     994: aload         6
+     996: iload         8
+     998: iconst_1
+     999: iadd
+    1000: bipush        16
+    1002: imul
+    1003: iload         9
+    1005: iadd
+    1006: bipush        8
+    1008: imul
+    1009: iload         10
+    1011: iadd
+    1012: baload
+    1013: ifne          1155
+    1016: iload         8
+    1018: ifle          1043
+    1021: aload         6
+    1023: iload         8
+    1025: iconst_1
+    1026: isub
+    1027: bipush        16
+    1029: imul
+    1030: iload         9
+    1032: iadd
+    1033: bipush        8
+    1035: imul
+    1036: iload         10
+    1038: iadd
+    1039: baload
+    1040: ifne          1155
+    1043: iload         9
+    1045: bipush        15
+    1047: if_icmpge     1072
+    1050: aload         6
+    1052: iload         8
+    1054: bipush        16
+    1056: imul
+    1057: iload         9
+    1059: iconst_1
+    1060: iadd
+    1061: iadd
+    1062: bipush        8
+    1064: imul
+    1065: iload         10
+    1067: iadd
+    1068: baload
+    1069: ifne          1155
+    1072: iload         9
+    1074: ifle          1099
+    1077: aload         6
+    1079: iload         8
+    1081: bipush        16
+    1083: imul
+    1084: iload         9
+    1086: iconst_1
+    1087: isub
+    1088: iadd
+    1089: bipush        8
+    1091: imul
+    1092: iload         10
+    1094: iadd
+    1095: baload
+    1096: ifne          1155
+    1099: iload         10
+    1101: bipush        7
+    1103: if_icmpge     1128
+    1106: aload         6
+    1108: iload         8
+    1110: bipush        16
+    1112: imul
+    1113: iload         9
+    1115: iadd
+    1116: bipush        8
+    1118: imul
+    1119: iload         10
+    1121: iconst_1
+    1122: iadd
+    1123: iadd
+    1124: baload
+    1125: ifne          1155
+    1128: iload         10
+    1130: ifle          1159
+    1133: aload         6
+    1135: iload         8
+    1137: bipush        16
+    1139: imul
+    1140: iload         9
+    1142: iadd
+    1143: bipush        8
+    1145: imul
+    1146: iload         10
+    1148: iconst_1
+    1149: isub
+    1150: iadd
+    1151: baload
+    1152: ifeq          1159
+    1155: iconst_1
+    1156: goto          1160
+    1159: iconst_0
+    1160: istore        11
+    1162: iload         11
+    1164: ifeq          1230
+    1167: iload         10
+    1169: iconst_4
+    1170: if_icmplt     1181
+    1173: aload_2
+    1174: iconst_2
+    1175: invokevirtual #3                  // Method java/util/Random.nextInt:(I)I
+    1178: ifeq          1230
+    1181: aload_1
+    1182: iload_3
+    1183: iload         8
+    1185: iadd
+    1186: iload         4
+    1188: iload         10
+    1190: iadd
+    1191: iload         5
+    1193: iload         9
+    1195: iadd
+    1196: invokevirtual #17                 // Method yc.g:(III)Lagi;
+    1199: invokevirtual #18                 // Method agi.a:()Z
+    1202: ifeq          1230
+    1205: aload_1
+    1206: iload_3
+    1207: iload         8
+    1209: iadd
+    1210: iload         4
+    1212: iload         10
+    1214: iadd
+    1215: iload         5
+    1217: iload         9
+    1219: iadd
+    1220: getstatic     #34                 // Field SCPCraft/mod_SCP.BloodBlock:Lamq;
+    1223: getfield      #22                 // Field amq.cm:I
+    1226: invokevirtual #20                 // Method yc.b:(IIII)Z
+    1229: pop
+    1230: iinc          10, 1
+    1233: goto          960
+    1236: iinc          9, 1
+    1239: goto          950
+    1242: iinc          8, 1
+    1245: goto          940
+    1248: iconst_1
+    1249: ireturn
+}
