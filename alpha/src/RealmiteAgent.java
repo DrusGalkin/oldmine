@@ -1,0 +1,73 @@
+import java.lang.instrument.ClassFileTransformer;
+import java.lang.instrument.Instrumentation;
+import java.security.ProtectionDomain;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+
+/** In-memory hooks for the pinned client. The original signed JAR stays untouched. */
+public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
+    private static final Set<String> TARGETS = new HashSet<>(Arrays.asList("ly", "dw", "ke", "nv", "bs", "y", "ey"));
+
+    public static void premain(String args, Instrumentation inst) {
+        inst.addTransformer(new RealmiteAgent());
+    }
+
+    private static MethodInsnNode hook(String name, String descriptor) {
+        return new MethodInsnNode(INVOKESTATIC, "Realmite", name, descriptor);
+    }
+
+    @Override public byte[] transform(ClassLoader loader, String name, Class<?> previous,
+                                     ProtectionDomain domain, byte[] input) {
+        if (!TARGETS.contains(name)) return null;
+        ClassNode node = new ClassNode();
+        new ClassReader(input).accept(node, 0);
+        int changes = 0;
+        for (Object method : node.methods) {
+            MethodNode m = (MethodNode) method;
+            String key = name + "." + m.name + m.desc;
+            InsnList code = m.instructions;
+            if (key.equals("y.a(Lly;)Z") || key.equals("bs.a(Lev;Lly;)F")) {
+                int slot = name.equals("y") ? 1 : 2;
+                InsnList head = new InsnList();
+                head.add(new VarInsnNode(ALOAD, slot));
+                head.add(hook("toolTarget", "(Lly;)Lly;"));
+                head.add(new VarInsnNode(ASTORE, slot));
+                code.insert(head);
+                changes++;
+            }
+            for (AbstractInsnNode insn : code.toArray()) {
+                int op = insn.getOpcode();
+                if (key.equals("ly.<clinit>()V") && op == RETURN) {
+                    code.insertBefore(insn, hook("register", "()V"));
+                } else if (key.equals("dw.<init>()V") && op == RETURN) {
+                    code.insertBefore(insn, new VarInsnNode(ALOAD, 0));
+                    code.insertBefore(insn, hook("recipes", "(Ldw;)V"));
+                } else if (key.equals("ke.d(I)I") && op == ICONST_M1) {
+                    code.insertBefore(insn, new VarInsnNode(ILOAD, 1));
+                    code.set(insn, hook("smelt", "(I)I"));
+                } else if (key.equals("nv.b(II)Lga;") && op == ARETURN) {
+                    code.insertBefore(insn, new InsnNode(DUP));
+                    code.insertBefore(insn, hook("generate", "(Lga;)V"));
+                } else if (name.equals("ey") && op == INVOKEVIRTUAL) {
+                    MethodInsnNode call = (MethodInsnNode) insn;
+                    if (!call.owner.equals("java/lang/Class") || !call.name.equals("getResourceAsStream")) continue;
+                    code.set(insn, new MethodInsnNode(INVOKESTATIC, "RealmiteArt", "open",
+                        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/io/InputStream;"));
+                } else continue;
+                changes++;
+            }
+        }
+        if (changes != (name.equals("ey") ? 6 : 1)) {
+            // A thrown transformer exception would silently load the vanilla class.
+            System.err.println("[Realmite] unexpected a1.1.0 hook count for " + name + ": " + changes);
+            return new byte[0];
+        }
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        System.out.println("[Realmite] " + name + " hooks=" + changes);
+        return writer.toByteArray();
+    }
+}
