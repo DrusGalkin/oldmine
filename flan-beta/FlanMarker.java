@@ -71,18 +71,50 @@ public final class FlanMarker extends kj {
         cooldown=400;return true;
     }
     static final class Render extends px {
+        // Flan 2.1.1 uses a 64x32 skin, two rotated pole sections and a flat flag.
+        final fo model=new fo(){};
+        final yn mast=new yn(model,0,16),foot=new yn(model,0,20),cloth=new yn(model,0,0);
+        Render(){
+            mast.a(-24,-1,-1,24,2,2);
+            foot.a(-2,-2,-2,4,2,4);
+            cloth.a(0,-16,0,16,16,0);
+        }
+        void flag(int color){
+            glEnable(GL_TEXTURE_2D);
+            a("/flanbeta/original/teamsMod/Flagpole.png");
+            glColor3f(1,1,1);
+            glScalef(1,-1,1);
+            foot.a(1/16f);
+            glPushMatrix();glRotatef(90,0,0,1);
+            mast.a(1/16f);glTranslatef(-1.5f,0,0);mast.a(1/16f);
+            glPopMatrix();
+            glTranslatef(0,-1.98f,0);
+            glColor3f((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f);
+            cloth.a(1/16f);
+        }
+        void pad(int tile,float height,int color){
+            glColor3f((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f);
+            float u=tile/16f;
+            glBegin(GL_QUADS);
+            glTexCoord2f(u,0);glVertex3f(-.5f,height,-.5f);
+            glTexCoord2f(u+1/16f,0);glVertex3f(.5f,height,-.5f);
+            glTexCoord2f(u+1/16f,1/16f);glVertex3f(.5f,height,.5f);
+            glTexCoord2f(u,1/16f);glVertex3f(-.5f,height,.5f);
+            glEnd();
+        }
         public void a(kj e,double x,double y,double z,float yaw,float frame){
             FlanMarker marker=(FlanMarker)e;
             int color=marker.team==1?0xc94834:marker.team==2?0x3371b7:0xaaaaaa;
             glPushAttrib(GL_ALL_ATTRIB_BITS);glPushMatrix();glTranslated(x,y,z);
             glDisable(GL_TEXTURE_2D);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
-            FlanRide.Render.box(0,.1,0,.84,.2,.84,0x35414a);
-            if(marker.id==9041){
-                FlanRide.Render.box(0,1.22,0,.08,2.44,.08,0xb7bbc1);
-                FlanRide.Render.box(.5,2,0,1,.62,.045,color);
-            }else{
-                FlanRide.Render.box(0,.25,0,.74,.1,.74,color);
-                FlanRide.Render.box(0,.32,0,.36,.04,.36,marker.cooldown>0?0x383838:marker.id==9042?0xefaa46:marker.id==9043?0x70db84:0x65cfef);
+            if(marker.id==9041)flag(color);
+            else{
+                FlanRide.Render.box(0,.06,0,1,.12,1,0x555555);
+                glEnable(GL_TEXTURE_2D);glEnable(GL_ALPHA_TEST);glAlphaFunc(GL_GREATER,.1f);
+                a("/flanbeta/original/spriteSheets/armour.png");
+                int tile=(marker.id-9042)*2;
+                pad(tile,.121f,0xffffff);
+                pad(tile+1,.123f,marker.cooldown>0?0x383838:color);
             }
             glPopMatrix();glPopAttrib();
         }

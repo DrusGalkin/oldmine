@@ -103,24 +103,70 @@ final class FlanShop extends qr {
             return true;
         }
     }
-    static final int PAGE=36;
-    final int box;final sz buyer;int pos;
-    String status="";
-    FlanShop(int id,sz player){box=id;buyer=player;}
+    // Keep the offer index stable for /fb buy. Each gun gets its own row, with
+    // compatible magazines beside it as in the original weaponBox texture.
+    final int box;
+    final sz buyer;
+    final List<Offer> list;
+    final List<int[]> rows=new ArrayList<int[]>();
+    final boolean bench;
+    final int height,offset;
+    final String texture;
+    int pos,page,left,top;
+    String status="",hint;
+    FlanShop(int id,sz player){
+        box=id;buyer=player;list=offers.get(id);
+        bench=id>=9034;
+        height=id==9034?202:id==9035?238:id==9036?184:204;
+        offset=id==9035?18:0;
+        texture="/flanbeta/original/gui/"+(id==9034?"planeCrafting":id==9035?"planeCraftingLarge":id==9036?"vehicleCrafting":"weaponBox")+".png";
+        if(bench)return;
+        boolean[] used=new boolean[list.size()];
+        for(int i=0;i<list.size();i++){
+            sv item=sv.f[list.get(i).result];
+            if(!(item instanceof mod_FlanBeta.Gun))continue;
+            int[] row={i,-1,-1,-1};int col=1;
+            used[i]=true;
+            for(mod_FlanBeta.Magazine mag:((mod_FlanBeta.Gun)item).choices)
+                for(int j=0;j<list.size()&&col<4;j++)if(list.get(j).result==mag.br){
+                    row[col++]=j;used[j]=true;break;
+                }
+            rows.add(row);
+        }
+        int col=0;
+        for(int i=0;i<used.length;i++)if(!used[i]){
+            if(col==0)rows.add(new int[]{-1,-1,-1,-1});
+            rows.get(rows.size()-1)[col]=i;col=(col+1)%4;
+        }
+        pos=rows.get(0)[0];
+    }
+    static class Hit extends vj{
+        Hit(int action,int x,int y,int w,int h){super(action,x,y,w,h,"");}
+        public void a(net.minecraft.client.Minecraft mc,int x,int y){
+            if(h&&c(mc,x,y))a(c,d,c+a,d+b,0x55ffffff);
+        }
+    }
+    int pages(){return bench?(list.size()+2)/3:(rows.size()+2)/3;}
+    int first(){return bench?page*3:rows.get(page*3)[0];}
     public void a(){
-        o.clear();
-        int left=m/2-141,top=n/2-102;
-        List<Offer> list=offers.get(box);
-        for(int i=0;i<PAGE&&pos/PAGE*PAGE+i<list.size();i++)
-            o.add(new vj(10+i,left+8+(i%6)*22,top+34+i/6*22,22,22,""));
-        vj prev=new vj(0,left+8,top+174,34,20,"<");
-        vj next=new vj(1,left+106,top+174,34,20,">");
-        prev.h=pos>=PAGE;next.h=(pos/PAGE+1)*PAGE<list.size();
-        o.add(prev);o.add(next);
-        o.add(new vj(2,left+151,top+174,120,20,"Собрать"));
+        o.clear();left=(m-176)/2;top=(n-height)/2;
+        for(int i=0;i<3;i++){
+            int index=page*3+i;
+            if(bench){
+                if(index<list.size())o.add(new Hit(10+index,left+109+i*18,top+18+offset,16,16));
+            }else if(index<rows.size()){
+                for(int j=0;j<4;j++){
+                    int offer=rows.get(index)[j];
+                    if(offer>=0)o.add(new Hit(10+offer,left+(j==0?9:11+19*j),top+44+i*22,16,16));
+                }
+            }
+        }
+        int x=left+(bench?124:77),y=top+(bench?38+offset:109);
+        Hit back=new Hit(0,x,y,10,10),next=new Hit(1,x+12,y,10,10);
+        back.h=page>0;next.h=page+1<pages();o.add(back);o.add(next);
+        o.add(new vj(2,left+(bench?104:96),top+(bench?74+offset:82),62,box==9036?16:20,"Собрать"));
     }
     protected void a(vj button){
-        List<Offer> list=offers.get(box);
         status="";
         if(button.g==2){
             if(buyer.k.I){l.s().c(new yc("/fb buy "+pos));return;}
@@ -128,8 +174,8 @@ final class FlanShop extends qr {
                 status=list.get(pos).buy(buyer)?"Готово":"Не хватает материалов";
             return;
         }
-        if(button.g>=10)pos=pos/PAGE*PAGE+button.g-10;
-        else pos=Math.max(0,Math.min(list.size()-1,(pos/PAGE+(button.g==0?-1:1))*PAGE));
+        if(button.g>=10)pos=button.g-10;
+        else{page=Math.max(0,Math.min(pages()-1,page+(button.g==0?-1:1)));pos=first();}
         a();
     }
     static int amount(sz p,ul wanted){
@@ -137,52 +183,79 @@ final class FlanShop extends qr {
         for(ul item:p.as.a)if(item!=null&&item.c==wanted.c&&item.i()==wanted.i())count+=item.a;
         return count;
     }
-    void icon(int id,int x,int y){
-        int slot=id-8800;
-        org.lwjgl.opengl.GL11.glColor4f(1,1,1,1);
-        org.lwjgl.opengl.GL11.glBindTexture(3553,l.p.b(mod_FlanBeta.SHEET));
-        b(x,y,(slot%16)*16,(slot/16)*16,16,16);
-    }
     String fit(String name,int width){
         if(q.a(name)<=width)return name;
         while(name.length()>1&&q.a(name+"..")>width)name=name.substring(0,name.length()-1);
         return name+"..";
     }
+    void icon(ul stack,int x,int y,int mx,int my){
+        if(stack==null)return;
+        org.lwjgl.opengl.GL11.glColor4f(1,1,1,1);
+        em.a.a(q,l.p,stack,x,y);
+        em.a.b(q,l.p,stack,x,y);
+        if(mx>=x&&mx<x+16&&my>=y&&my<y+16)hint=TMIUtils.itemDisplayName(stack);
+    }
+    static final int[] CAR={4,6,5},TANK={4,1,6,5},PLANE={12,14,10,7,13};
     public void a(int x,int y,float frame){
-        k();List<Offer> list=offers.get(box);Offer choice=list.get(pos);
-        int left=m/2-141,top=n/2-102,cx=left+211;
-        a(left,top,left+282,top+204,0xff14191c);
-        a(left+2,top+2,left+280,top+202,0xff41494c);
-        a(left+6,top+6,left+276,top+27,0xff19242a);
-        a(left+147,top+34,left+275,top+166,0xff232c31);
-        a(q,mod_FlanBeta.catalog.get(box).getProperty("Name"),m/2,top+13,0xffdb87);
-        a(q,(pos/PAGE+1)+" / "+((list.size()+PAGE-1)/PAGE),left+74,top+180,0xffffff);
+        k();hint=null;
+        Offer choice=list.get(pos);
+        org.lwjgl.opengl.GL11.glColor4f(1,1,1,1);
+        org.lwjgl.opengl.GL11.glBindTexture(3553,l.p.b(texture));
+        b(left,top,0,0,176,height);
+        String title=mod_FlanBeta.catalog.get(box).getProperty("Name");
         String label=mod_FlanBeta.catalog.get(choice.result).getProperty("Name");
-        a(q,fit(label,122),cx,top+60,0xffffff);
-        int row=top+80;
+        q.b(fit(title,136),left+7,top+6,0x404040);
+        String pages=(page+1)+"/"+pages();
+        q.b(pages,left+168-q.a(pages),top+6,0x404040);
+        if(!bench){
+            q.b(fit(label,75),left+10,top+23,0xffffff);
+            q.b("Материалы",left+99,top+23,0xffffff);
+        }else if(box!=9036)q.b(fit(label,68),left+101,top+offset+101,0x404040);
         boolean enough=true;
-        for(ul item:choice.cost){
-            int have=amount(buyer,item);
-            if(have<item.a)enough=false;
-            b(q,fit(TMIUtils.itemDisplayName(item),78),left+151,row,0xd1dde0);
-            String qty=Math.min(999,have)+"/"+item.a;
-            b(q,qty,left+271-q.a(qty),row,have>=item.a?0x93e2ac:0xff9a82);row+=13;
-        }
+        for(ul item:choice.cost)if(amount(buyer,item)<item.a)enough=false;
         ((vj)o.get(o.size()-1)).h=buyer.aW.d||enough;
-        a(q,fit(status.isEmpty()&&buyer.aW.d?"Творческий режим":status,122),cx,top+151,0xffdb87);
         super.a(x,y,frame);
-        icon(choice.result,cx-8,top+39);
-        String hover=null;
-        for(int i=0;i<PAGE&&pos/PAGE*PAGE+i<list.size();i++){
-            int u=left+8+(i%6)*22,v=top+34+i/6*22,id=list.get(pos/PAGE*PAGE+i).result;
-            if(pos%PAGE==i)a(u+1,v+1,u+21,v+21,0xffefb75b);
-            icon(id,u+3,v+3);
-            if(x>=u&&x<u+22&&y>=v&&y<v+22)hover=mod_FlanBeta.catalog.get(id).getProperty("Name");
+        org.lwjgl.opengl.GL11.glPushAttrib(org.lwjgl.opengl.GL11.GL_ALL_ATTRIB_BITS);
+        org.lwjgl.opengl.GL11.glPushMatrix();
+        org.lwjgl.opengl.GL11.glRotatef(120,1,0,0);
+        ow.b();
+        org.lwjgl.opengl.GL11.glPopMatrix();
+        for(Object entry:o){
+            vj button=(vj)entry;
+            if(button.g<10)continue;
+            int id=list.get(button.g-10).result;
+            if(button.g==pos+10)a(button.c,button.d,button.c+16,button.d+16,0x80eaffb5);
+            icon(new ul(id,1,0),button.c,button.d,x,y);
         }
-        if(hover!=null){
-            int start=Math.min(x+8,m-10-q.a(hover));
-            a(start-3,y-17,start+q.a(hover)+3,y-4,0xf00c1016);
-            b(q,hover,start,y-14,0xffffff);
+        if(bench)icon(new ul(choice.result,1,0),left+127,top+54+offset,x,y);
+        for(int i=0;i<36;i++){
+            int row=i/9;
+            icon(buyer.as.a[(i+9)%36],left+8+i%9*18,top+height-82+row*18+(row==3?4:0),x,y);
+        }
+        for(int i=0;i<choice.cost.size();i++){
+            ul cost=choice.cost.get(i);
+            int have=amount(buyer,cost);
+            int u=left+94+i%2*38,v=top+37+i/2*22;
+            if(bench){
+                int cell=box==9036?(choice.cost.size()==3?CAR:TANK)[i]:PLANE[i]+(box==9035?5:0);
+                int cols=box==9036?3:5;
+                u=left+(box==9036?32:8)+cell%cols*18;
+                v=top+18+cell/cols*18;
+            }
+            icon(cost,u,v,x,y);
+            if(x>=u&&x<u+16&&y>=v&&y<v+16)hint+="  "+have+"/"+cost.a;
+            if(!bench)q.a(""+Math.min(have,99),u+18,v+4,have>=cost.a?0x99ff99:0xff9999);
+        }
+        org.lwjgl.opengl.GL11.glPopAttrib();
+        if(!status.isEmpty()){
+            int w=q.a(status)/2;
+            a(left+84-w,top+height-58,left+92+w,top+height-43,0xe0121212);
+            a(q,status,left+88,top+height-54,0xffee88);
+        }
+        if(hint!=null){
+            int start=Math.max(4,Math.min(x+8,m-6-q.a(hint))),yy=Math.max(4,y-15);
+            a(start-3,yy-3,start+q.a(hint)+3,yy+11,0xf00c1016);
+            b(q,hint,start,yy,0xffffff);
         }
     }
 }

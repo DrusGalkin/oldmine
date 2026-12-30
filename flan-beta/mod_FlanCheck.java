@@ -44,13 +44,13 @@ public class mod_FlanCheck extends BaseMod {
         verify(errors==0&&found.size()==233,"recipes "+errors+" / "+found.size());
         System.out.println("SURVIVAL PASS "+found.size()+" items, "+recipes.size()+" recipes");
     }
-    static void screenshot(Minecraft mc)throws Exception{
+    static void screenshot(Minecraft mc,int box)throws Exception{
         int w=mc.d,h=mc.e;
         java.nio.ByteBuffer buf=org.lwjgl.BufferUtils.createByteBuffer(w*h*4);
         org.lwjgl.opengl.GL11.glReadPixels(0,0,w,h,6408,5121,buf);
         java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(w,h,1);
         for(int i=0;i<w*h;i++)image.setRGB(i%w,h-1-i/w,Integer.reverseBytes(buf.getInt())>>>8);
-        javax.imageio.ImageIO.write(image,"png",new java.io.File("shop.png"));
+        javax.imageio.ImageIO.write(image,"png",new java.io.File(box==9013?"shop.png":"shop"+box+".png"));
     }
     static void bounds(rv w,sz player){
         int count=0,ammo=0;
@@ -131,11 +131,20 @@ public class mod_FlanCheck extends BaseMod {
         for(int box:FlanShop.offers.keySet()){
             FlanShop gui=new FlanShop(box,player);za viewport=new za(mc.z,mc.d,mc.e);gui.a(mc,viewport.a(),viewport.b());
             org.lwjgl.opengl.GL11.glClear(256);gui.a(0,0,0f);
-            if(box==9013){
-                screenshot(mc);
-                gui.a(new vj(1,0,0,""));verify(gui.pos==36,"page");
-                gui.a(new vj(11,0,0,""));verify(gui.pos==37,"selection");
+            if(box==9013||box>=9034)screenshot(mc,box);
+            java.util.Set<Integer> reachable=new java.util.HashSet<Integer>();
+            for(int page=0;page<gui.pages();page++){
+                if(page>0)gui.a(new vj(1,0,0,""));
+                verify(gui.page==page,"page");
+                for(Object entry:new java.util.ArrayList(gui.o)){
+                    vj button=(vj)entry;
+                    if(button.g<10)continue;
+                    gui.a(button);
+                    verify(gui.pos==button.g-10,"selection");
+                    reachable.add(gui.pos);
+                }
             }
+            verify(reachable.size()==gui.list.size(),"missing offer "+box);
             for(FlanShop.Offer offer:FlanShop.offers.get(box)){
                 offers++;
                 java.util.Arrays.fill(player.as.a,null);
