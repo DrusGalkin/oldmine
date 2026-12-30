@@ -160,68 +160,58 @@ public final class FlanRide extends kj {
             }
             glEnd();glPopMatrix();
         }
-        static void beam(double x,double y,double z,double X,double Y,double Z,double height,double depth,int color){
-            double horizontal=Math.hypot(X-x,Z-z);
-            glPushMatrix();glTranslated((x+X)/2,(y+Y)/2,(z+Z)/2);
-            glRotated(-Math.toDegrees(Math.atan2(Z-z,X-x)),0,1,0);
-            glRotated(Math.toDegrees(Math.atan2(Y-y,horizontal)),0,0,1);
-            box(0,0,0,Math.hypot(horizontal,Y-y)+.26,height,depth,color);
-            glPopMatrix();
-        }
-        static void engine(FlanRide m,double x,double y,double z,float frame,int color){
-            box(x,y,z-.48,.55,.55,1,color);
-            glPushMatrix();glTranslated(x,y,z+.08);glRotatef(m.i==null?0:(m.V+frame)*50,0,0,1);
-            box(0,0,0,1.8,.13,.1,0x31343b);glPopMatrix();
-        }
-        public void a(kj e,double x,double y,double z,float yaw,float frame){
-            FlanRide m=(FlanRide)e;
-            glPushAttrib(GL_ALL_ATTRIB_BITS);glPushMatrix();glTranslated(x,y,z);
-            glRotatef(-yaw,0,1,0);glDisable(GL_TEXTURE_2D);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
-            int c=new int[]{0x829290,0xb57345,0xc84836,0x536e59,0xabbac1,0x73845a,0xd39844,0x58999a,0x7d8b57,0xb3a074,0x848682,0x748554}[m.id-9022];
-            if(m.plane()){
-                boolean bomber=m.id==9025;
-                double nose=1.6,tail=-2;
-                for(int[] pt:m.parts){
-                    if(pt[3]==0)nose=Math.max(nose,pt[2]/16.+.4);
-                    if(pt[3]==3)tail=Math.min(tail,pt[2]/16.);
-                }
-                box(0,1.02,nose*.5,.92,.78,nose,c);
-                box(0,1.55,.65,.76,.35,.15,0x8dbac4);
-                beam(0,1.05,0,0,bomber?2.36:1.12,tail,.6,.7,c);
-                box(0,bomber?2.36:1.14,tail,bomber?10.7:2.6,.15,.86,c);
-                for(int side:new int[]{-1,1}){
-                    box(bomber?side*5:0,bomber?2.8:1.51,tail,.16,1,.75,c);
-                    double lx=0,ly=1,lz=bomber?4.7:0;
-                    for(int[] pt:m.parts){
-                        if(pt[3]!=(side<0?1:2))continue;
-                        double nx=pt[0]/16.,ny=1.125+pt[1]/16.,nz=pt[2]/16.;
-                        beam(lx,ly,lz,nx,ny,nz,.19,bomber?2.8:1.14,c);
-                        if(bomber&&Math.abs(nx)<9)engine(m,nx,ny,nz+1.6,frame,c);
-                        lx=nx;ly=ny;lz=nz;
+        // Each mesh contains the body followed by one rotating group per propeller.
+        static final class Mesh {
+            final int first;
+            final float base;
+            final float[][] pivot;
+            Mesh(int id)throws java.io.IOException{
+                try(java.io.DataInputStream in=new java.io.DataInputStream(new java.io.BufferedInputStream(
+                        FlanRide.class.getResourceAsStream("/flanbeta/rides/"+id+".mesh")))){
+                    int count=in.readInt();
+                    base=in.readFloat();
+                    pivot=new float[count][3];
+                    first=glGenLists(count);
+                    for(int i=0;i<count;i++){
+                        for(int j=0;j<3;j++)pivot[i][j]=in.readFloat();
+                        float[] data=new float[in.readInt()*5];
+                        for(int j=0;j<data.length;j++)data[j]=in.readFloat();
+                        glNewList(first+i,GL_COMPILE);
+                        glBegin(GL_QUADS);
+                        for(int j=0;j<data.length;j+=5){
+                            glTexCoord2f(data[j+3],data[j+4]);
+                            glVertex3f(data[j],data[j+1],data[j+2]);
+                        }
+                        glEnd();glEndList();
                     }
-                    if(m.id==9023||m.id==9024||m.id>=9028){
-                        box(side*1.35,1.99,0,2.7,.12,1,c);
-                        box(side*2.15,1.53,0,.09,.92,.09,0x483524);
-                    }
-                    box(side*.48,.6,.54,.11,.84,.12,0x555559);
-                    box(side*.48,.24,.54,.18,.48,.48,0x262528);
-                }
-                if(!bomber)engine(m,0,1.02,nose,frame,c);
-            }else{
-                box(0,.88,0,2.12,.62,m.tank()?4.42:3.58,c);
-                if(m.tank()){
-                    for(int side:new int[]{-1,1})box(1.05*side,.5,0,.68,1,4.6,0x343936);
-                    box(0,1.5,0,2.55,.65,4.33,c);
-                    box(0,2.24,0,1.7,.88,1.86,c);
-                    box(0,2.42,1.97,.24,.24,2.45,c);
-                }else{
-                    for(int[] pt:m.parts)box(pt[0]/16.,.51,pt[2]/16.,.5,1.02,1.02,0x21232a);
-                    box(0,1.52,.68,1.93,.7,.09,0x85b2bd);
-                    box(0,1.38,-1.23,1.9,.45,.44,c);
-                    for(int side:new int[]{-1,1})box(.74*side,.92,1.8,.29,.28,.08,0xffde90);
                 }
             }
-            glPopMatrix();glPopAttrib();
+        }
+        final Mesh[] meshes=new Mesh[12];
+        public void a(kj e,double x,double y,double z,float yaw,float frame){
+            FlanRide ride=(FlanRide)e;
+            int slot=ride.id-9022;
+            try{
+                if(meshes[slot]==null)meshes[slot]=new Mesh(ride.id);
+            }catch(java.io.IOException ex){throw new IllegalStateException(ex);}
+            Mesh mesh=meshes[slot];
+            glPushAttrib(GL_ALL_ATTRIB_BITS);glPushMatrix();
+            try{
+                glTranslated(x,y+mesh.base/16,z);
+                glRotatef((ride.plane()?90:-90)-yaw,0,1,0);
+                glScalef(.0625f,.0625f,.0625f);
+                glEnable(GL_TEXTURE_2D);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
+                glEnable(GL_ALPHA_TEST);glAlphaFunc(GL_GREATER,.1f);
+                glColor4f(1,1,1,1);
+                glBindTexture(GL_TEXTURE_2D,ModLoader.getMinecraftInstance().p.b("/flanbeta/ride"+ride.id+".png"));
+                glCallList(mesh.first);
+                for(int i=1;i<mesh.pivot.length;i++){
+                    float[] p=mesh.pivot[i];
+                    glPushMatrix();glTranslatef(p[0],p[1],p[2]);
+                    glRotatef(ride.i==null?0:(ride.V+frame)*50,1,0,0);
+                    glCallList(mesh.first+i);glPopMatrix();
+                }
+            }finally{glPopMatrix();glPopAttrib();}
         }
     }
 }

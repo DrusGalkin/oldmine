@@ -1,3 +1,4 @@
+import static org.lwjgl.opengl.GL11.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.*;
@@ -43,10 +44,10 @@ final class FlanTextures {
         DataInputStream header=new DataInputStream(new ByteArrayInputStream(bytes));
         if(header.readLong()!=0x89504e470d0a1a0aL||header.readInt()!=13||header.readInt()!=0x49484452)return;
         int w=header.readInt(),h=header.readInt();
-        if(!(w==16&&h==16||w==64&&h==32))return;
+        if(!(w==16&&h==16||w==64&&h==32||w==128&&h==64))return;
         BufferedImage image=ImageIO.read(new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes,0,used)));
         if(image!=null)for(String dest:names.get(name))
-            if(dest.startsWith("team")==(w==64))art.put(dest,image);
+            if(dest.startsWith("team")==(w!=16))art.put(dest,image);
     }
     void file(Path path){
         try{
@@ -98,5 +99,32 @@ final class FlanTextures {
                 System.out.println("FlanBeta local PNG: "+count+" icons, "+(packs.art.size()-count)+" armor layers");
             }
         }catch(IOException|RuntimeException bad){System.err.println("FlanBeta local PNG: "+bad);}
+    }
+    static void scope(Minecraft mc,int id){
+        String name;
+        switch(id){
+            case 8806:case 8809:case 8818:case 8820:case 8825:name="modernScope";break;
+            case 8807:name="modernBinoculars";break;
+            case 8833:name="longshotScope";break;
+            case 8844:name="ww2Binoculars";break;
+            case 8850:case 8853:case 8859:case 8865:case 8871:name="ww2Scope";break;
+            default:return;
+        }
+        za size=new za(mc.z,mc.d,mc.e);
+        float h=size.b(),left=size.a()/2f-2*h,right=left+4*h;
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        try{
+            glEnable(GL_BLEND);glEnable(GL_TEXTURE_2D);
+            glDisable(GL_ALPHA_TEST);glDisable(GL_LIGHTING);glDisable(GL_DEPTH_TEST);
+            glDepthMask(false);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glColor4f(1,1,1,1);
+            glBindTexture(GL_TEXTURE_2D,mc.p.b("/flanbeta/"+name+".png"));
+            glBegin(GL_QUADS);
+            glTexCoord2f(0,0);glVertex2f(left,0);
+            glTexCoord2f(0,1);glVertex2f(left,h);
+            glTexCoord2f(1,1);glVertex2f(right,h);
+            glTexCoord2f(1,0);glVertex2f(right,0);
+            glEnd();
+        }finally{glPopAttrib();}
     }
 }

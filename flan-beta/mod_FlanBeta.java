@@ -276,8 +276,8 @@ public final class mod_FlanBeta extends BaseMod {
             javax.imageio.ImageIO.setUseCache(false);
             Minecraft mc=ModLoader.getMinecraftInstance();
             forge.MinecraftForgeClient.preloadTexture(SHEET);
-            for(int team=0;team<11;team++)for(int layer=1;layer<=2;layer++)
-                mc.p.b("/flanbeta/team"+team+"_"+layer+".png");
+            for(Def def:catalog.values())if(sv.f[def.number("ItemID")] instanceof Suit)
+                mc.p.b(((Suit)sv.f[def.number("ItemID")]).skin);
             FlanTextures.load(mc);
         }finally{javax.imageio.ImageIO.setUseCache(cache);}
     }
@@ -294,6 +294,7 @@ public final class mod_FlanBeta extends BaseMod {
         if(mc.h==null||mc.f==null||mc.r!=null){state=null;return true;}
         State s=controls(mc.h);ul stack=mc.h.aj();
         aim(mc,stack);
+        if(zoom)FlanTextures.scope(mc,stack.c);
         if(!mc.f.I)s.update(stack,Mouse.isButtonDown(1),Keyboard.isKeyDown(Keyboard.KEY_R));
         if(stack!=null&&stack.a() instanceof Gun){
             Gun gun=(Gun)stack.a();
