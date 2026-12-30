@@ -98,6 +98,14 @@ class PackArt {
         for(String row:java.nio.file.Files.readAllLines(new File("pack/catalog.tsv").toPath())){
             Properties d=new Properties();d.load(new StringReader(row.replace('\t','\n')));
             int id=Integer.parseInt(d.getProperty("ItemID")),slot=id-8800;
+            String kind=d.getProperty("Kind");
+            if(kind.equals("guns")||kind.equals("aaguns")){
+                File file=new File("original/"+d.getProperty("Pack")+" Pack/icons",d.getProperty("Icon")+".png");
+                BufferedImage icon=ImageIO.read(file);
+                if(icon==null||icon.getWidth()!=16||icon.getHeight()!=16)throw new IOException("Invalid icon: "+file);
+                Icons.copy(icon,0,id);
+                continue;
+            }
             g=Icons.img.getSubimage(slot%16*16,slot/16*16,16,16).createGraphics();draw(d,id);g.dispose();
         }
         for(int team=0;team<teams.length;team++)for(int layer=1;layer<=2;layer++){
