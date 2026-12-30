@@ -6,7 +6,8 @@ public final class Realmite {
     public static final int ORE = 100, INGOT = 5169, SWORD = 5077;
     public static final int AXE = 5074, PICKAXE = 5075, SHOVEL = 5076, HOE = 5600;
     public static final int HELMET = 5037, CHESTPLATE = 5038, LEGGINGS = 5039, BOOTS = 5040;
-    public static final int ROCK_TILE = 222, BAR_TILE = 224, BLADE_TILE = 225;
+    // Flowing water updates the 2x2 area at 206, including 222, on every frame.
+    public static final int ROCK_TILE = 164, BAR_TILE = 224, BLADE_TILE = 225;
     public static final int PICK_TILE = 226, AXE_TILE = 227, SHOVEL_TILE = 228, HOE_TILE = 229;
     public static final int HELMET_TILE = 230, CHEST_TILE = 231, LEGS_TILE = 232, BOOTS_TILE = 233;
     public static final int ARMOR_TEXTURE = 5;

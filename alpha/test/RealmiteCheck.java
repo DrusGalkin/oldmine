@@ -40,7 +40,22 @@ public final class RealmiteCheck {
         check(count > 0, "generation");
         BufferedImage blocks = ImageIO.read(RealmiteArt.open(ly.class, "/terrain.png"));
         BufferedImage items = ImageIO.read(RealmiteArt.open(ly.class, "/gui/items.png"));
-        check(blocks.getRGB(224, 208) == 0xff67636a, "ore tile");
+        int tile = ore.bb;
+        int x0 = tile % 16 * 16, y0 = tile / 16 * 16;
+        check(blocks.getRGB(x0, y0) == 0xff67636a, "ore tile");
+        // Check the whole animated footprint, including the second row of flowing liquids.
+        for (z effect : new z[]{new at(), new ml(), new ht(), new eg(), new jz(0), new jz(1)}) {
+            for (int dy = 0; dy < effect.e; dy++)
+                for (int dx = 0; dx < effect.e; dx++)
+                    check(tile != effect.b + dy * 16 + dx, "animated terrain tile " + tile);
+        }
+        BufferedImage terrain = ImageIO.read(ly.class.getResourceAsStream("/terrain.png"));
+        for (int y = 0; y < 256; y++) {
+            for (int x = 0; x < 256; x++) {
+                if (y / 16 * 16 + x / 16 != tile)
+                    check(blocks.getRGB(x, y) == terrain.getRGB(x, y), "vanilla terrain changed");
+            }
+        }
         check(items.getRGB(7, 233) == 0xff90ebc8, "ingot tile");
         check(items.getRGB(29, 225) == 0xffffedaa, "sword tile");
         BufferedImage original = ImageIO.read(ly.class.getResourceAsStream("/gui/items.png"));
