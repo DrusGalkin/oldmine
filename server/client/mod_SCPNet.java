@@ -74,6 +74,35 @@ public class mod_SCPNet extends BaseModMp {
             return;
         }
         int[] pos=packet.dataInt;
+        if(packet.packetType==9100&&pos.length==5){
+            int gui=pos[0],x=pos[2],y=pos[3],z=pos[4];
+            ij tile=mc.f.b(x,y,z);
+            qr screen=null;
+            if(gui==-1)screen=new xq(mc.h.as,mc.f,x,y,z);
+            else if(gui==0&&tile instanceof gl)screen=new tn(mc.h.as,(gl)tile);
+            else if(gui>=4&&gui<=32)screen=ic2.platform.Ic2.getGuiForId(mc.h,gui,null);
+            if(screen instanceof em){
+                mc.a(screen);
+                mc.h.au.f=pos[1];
+            }else connection.c(new wl(pos[1]));
+            return;
+        }
+        if(packet.packetType==9101&&pos.length%4==0){
+            for(int i=0;i<pos.length;i+=4){
+                ij raw=mc.f.b(pos[i],pos[i+1],pos[i+2]);
+                if(!(raw instanceof ic2.common.TileEntityBlock))continue;
+                ic2.common.TileEntityBlock t=(ic2.common.TileEntityBlock)raw;
+                int bits=pos[i+3];
+                t.setFacing((short)(bits&7));t.setActive((bits&8)!=0);
+                if(t instanceof ic2.common.TileEntityCable){
+                    ic2.common.TileEntityCable cable=(ic2.common.TileEntityCable)t;
+                    cable.cableType=(short)((bits>>8)&255);
+                    cable.color=(byte)(bits>>16);
+                    cable.onNetworkUpdate("cableType");
+                }
+            }
+            return;
+        }
         if(pos.length!=3)return;
         int x=pos[0],y=pos[1],z=pos[2];
         if(packet.packetType==236){

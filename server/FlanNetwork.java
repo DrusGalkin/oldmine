@@ -22,7 +22,7 @@ final class FlanNetwork {
         Server.Player p=peer.player;
         for(int slot=0;slot<=4;slot++){
             ul item=slot==0?p.aj():p.as.b[slot-1];
-            int id=item==null||item.c<8800||item.c>9044?0:item.c;
+            int id=item!=null&&((item.c>=8800&&item.c<=9044)||Industrial.item(item.c)||Industrial.block(item.c))?item.c:0;
             if(joining==null?shown[slot]==id:id==0)continue;
             ot packet=new ot();packet.a=p.f;packet.b=slot;packet.c=id==0?-1:id;
             packet.d=id==0?0:item.i();
