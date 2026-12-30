@@ -110,20 +110,25 @@ final class Anomalies {
         }
     }
     static void renderers(Map<Class<? extends kj>,px> map){
+        SCPMobs.Model infected=new SCPMobs.Model(true);
         for(Class<? extends kj> kind:java.util.Arrays.asList(py.class,mx.class,bx.class,ni.class,ss.class,adj.class,bh.class,sn.class,abq.class)){
             px base=map.get(kind);
-            if(base instanceof dt)map.put(kind,new Frozen((dt)base));
+            if(base instanceof dt)map.put(kind,new Frozen((dt)base,infected));
         }
     }
     // Preserve vanilla animation, wool, saddle and wolf skins when the effect expires.
     static final class Frozen extends dt {
         final dt normal;String texture;
-        Frozen(dt normal){super(normal.a,normal.f);this.normal=normal;g=normal.g;}
+        final fo infected;
+        Frozen(dt normal,fo infected){super(normal.a,normal.f);this.infected=infected;this.normal=normal;g=normal.g;}
         public void a(aam manager){super.a(manager);normal.a(manager);}
         public void a(wd mob,double x,double y,double z,float yaw,float frame){
             texture=mob.a(crystal)?SKIN:mob.a(SCPExtras.clockwork)&&SCPExtras.skin(mob)!=null?"/scpb/SCP"+SCPExtras.skin(mob)+".png":null;
             if(texture==null){normal.a((kj)mob,x,y,z,yaw,frame);return;}
-            super.a(mob,x,y,z,yaw,frame);
+            // The six 217 atlases have their own UV layouts and geometry.
+            if(!mob.a(crystal))a=infected;
+            try{super.a(mob,x,y,z,yaw,frame);}
+            finally{a=normal.a;texture=null;}
         }
         protected boolean a(String url,String fallback){a(texture);return true;}
         protected boolean a(wd mob,int pass,float frame){

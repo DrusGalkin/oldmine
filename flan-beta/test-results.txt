@@ -1,0 +1,8 @@
+FlanBeta local PNG: 2 icons, 1 armor layers
+BOUNDS PASS 71 parts x 4 rotations, 67 ammo, placement, wall, pilot, wing, NBT
+SURVIVAL PASS 233 items, 52 recipes
+CATALOG PASS 245 items, 38 armor, 69 ammo, 80 links, 204 offers, 12 rides, 4 payloads, team points
+FLAN PASS inventory, textures, walls, nearest target, 173, modes, cooldown, reload, empty, creative
+ROOMS PASSED 47
+WEAPONS TAB PASS
+TABS PASS 253 items, pickup, switching, scroll and resize

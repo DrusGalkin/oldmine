@@ -8,8 +8,9 @@ final class SCPVendor extends mod_SCPBeta.Machine {
     public boolean b(){return false;}
     void bounds(int turn){
         if(bA==211){
-            float dx=(turn&1)==0?.36f:.19f;
-            a(.5f-dx,0,dx-.05f,.5f+dx,1,1.05f-dx);return;
+            if((turn&1)==0)a(-.06f,0,.26f,1.05f,1.62f,.75f);
+            else a(.26f,0,-.06f,.75f,1.62f,1.05f);
+            return;
         }
         if(bA==215){
             if((turn&1)==0)a(0,0,.45f,1,1,.55f);else a(.45f,0,0,.55f,1,1);
@@ -47,8 +48,11 @@ final class SCPVendor extends mod_SCPBeta.Machine {
             point(k,0,l,u+width-.01,v+.01);point(i,0,j,u+.01,v+.01);
         }
         void box(int u,int v,int width,int h,int depth,int y0,int z0,double angle){
+            boxAt(u,v,width,h,depth,y0,z0,angle,width/2);
+        }
+        void boxAt(int u,int v,int width,int h,int depth,int y0,int z0,double angle,int i){
             top=24-y0;front=z0;cos=Math.cos(angle);sin=Math.sin(angle);
-            int i=width/2;
+
             wall(i,0,i-width,0,u+depth,v+depth,width,h,1f);
             wall(i-width,0,i-width,depth,u+depth+width,v+depth,depth,h,.81f);
             wall(i-width,depth,i,depth,u+2*depth+width,v+depth,width,h,.87f);
@@ -64,10 +68,16 @@ final class SCPVendor extends mod_SCPBeta.Machine {
         }
         void draw(int id){
             if(id==211){
-                scale=.59;
-                box(9,39,14,16,8,8,-4,0);box(13,25,12,7,6,1,-3,0);
-                box(1,7,14,2,1,-1,3,0);box(1,21,14,2,1,-1,-4,0);
-                box(1,11,14,2,6,-1,-3,0);
+                boxAt(9,39,14,16,8,8,-4,0,7); // base
+                boxAt(13,25,12,7,6,1,-3,0,6); // head
+                boxAt(38,14,1,9,1,0,0,0,8); // armleft
+                boxAt(43,14,1,9,1,0,0,0,-7); // armright
+                boxAt(1,7,14,2,1,-1,3,0,7); // rimback
+                boxAt(1,11,1,2,7,-1,-4,0,7); // rimleft
+                boxAt(1,21,13,2,1,-1,-4,0,6); // rimfront
+                boxAt(18,12,1,2,6,-1,-3,0,-6); // rimright
+                boxAt(36,10,2,2,1,-2,0,0,9); // thingyleft
+                boxAt(43,10,2,2,1,-2,0,0,-7); // thingyright
             }else if(id==215){scale=.5;textureWidth=128;box(0,0,32,32,3,-8,-1,0);}
             else if(id==225){
                 box(0,0,12,25,8,-1,-3,0);

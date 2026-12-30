@@ -1,0 +1,5 @@
+Name Магазин К-12
+ShortName k12mag
+ItemID 8801
+RoundsPerItem 12
+MaxStackSize 8

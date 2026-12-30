@@ -14,6 +14,6 @@ trap 'rm -rf "$out"' EXIT
     echo '}'
 } >"$out/NetTypes.java"
 sed "s/\bCoffee\b/NetCoffee/g;s/final class NetCoffee/class NetCoffee/" scp-beta/Coffee.java >"$out/NetCoffee.java"
-javac -encoding UTF-8 -cp "scp-beta/EffectsBeta.jar:$b/bin/minecraft.jar:$b/mods/SCPBeta.jar:keyboard/linux/lwjgl.jar" -d "$out" server/client/mod_SCPNet.java "$out/NetCoffee.java" "$out/NetTypes.java"
+javac -encoding UTF-8 -cp "scp-beta/EffectsBeta.jar:$b/bin/minecraft.jar:$b/mods/SCPBeta.jar:flan-beta/FlanBeta.jar:keyboard/linux/lwjgl.jar" -d "$out" server/client/mod_SCPNet.java server/client/FlanClient.java "$out/NetCoffee.java" "$out/NetTypes.java"
 (cd "$out"; jar cf SCPNet.jar *.class)
-cp "$out/SCPNet.jar" "$b/mods/SCPNet.jar"
+cp "$out/SCPNet.jar" "${SCPNET_OUTPUT:-$b/mods/SCPNet.jar}"

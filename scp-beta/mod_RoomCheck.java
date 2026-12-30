@@ -117,6 +117,59 @@ public class mod_RoomCheck extends BaseMod {
         System.out.println("EFFECTS PASS 31 IDs, resistance, fire, jump, strength and weakness");
         System.out.println("REGISTRY PASS "+ids.size()+" entries, "+blocks+" blocks, mesh, shelf NBT, doors, six records");
     }
+    static void hitbox(wd m,float width,float height){
+        rp box=m.y;
+        if(Math.abs(box.d-box.a-width)>.0001||Math.abs(box.f-box.c-width)>.0001||
+                Math.abs(box.e-box.b-height)>.0001||Math.abs(box.a+box.d-2*m.o)>.0001||
+                Math.abs(box.c+box.f-2*m.q)>.0001)throw new Error("Hitbox "+m.getClass()+" "+box);
+    }
+    static void clockwork(Minecraft mc,CheckWorld w)throws Exception{
+        wd[] mobs={new mx(w),new py(w),new sn(w),new bh(w),new abq(w),
+            new SCPMobs.Creature(w,SCPMobs.Kind.HUMAN),new SCPMobs.Creature(w,SCPMobs.Kind.VASE)};
+        float[] widths={.9f,.9f,.6f,1.4f,.6f,.6f,.2f},heights={.9f,1.3f,1.8f,.9f,1.8f,1.8f,.2f};
+        int[] counts={26,22,4,27,25,17,12};
+        aam.a.a(w,mc.p,mc.q,new Player(w),mc.z,1F);
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        glMatrixMode(GL_PROJECTION);glPushMatrix();glLoadIdentity();glOrtho(-1,1,-1,1,-5,5);
+        glMatrixMode(GL_MODELVIEW);glPushMatrix();
+        glViewport(0,0,240,240);glEnable(GL_DEPTH_TEST);glDepthMask(true);
+        glDisable(GL_LIGHTING);glDisable(GL_BLEND);glDisable(GL_CULL_FACE);glEnable(GL_ALPHA_TEST);
+        glAlphaFunc(GL_GREATER,.1f);glEnable(GL_TEXTURE_2D);glClearColor(.55f,.65f,.7f,1);
+        for(int i=0;i<mobs.length;i++){
+            wd mob=mobs[i];mob.c(4.5,90,4.5,0,0);
+            if(i<6&&!SCPExtras.infect(mob))throw new Error("217 infection "+i);
+            hitbox(mob,widths[i],heights[i]);
+            xb saved=new xb();mob.b(saved);mob.a(saved);
+            hitbox(mob,widths[i],heights[i]);
+            if(i<6&&!mob.a(SCPExtras.clockwork))throw new Error("217 NBT "+i);
+            String name=i==6?"019n2":"217"+SCPExtras.skin(mob);
+            dt renderer=(dt)aam.a.a(mob);
+            SCPMobs.Model model=(SCPMobs.Model)(i<5?((Anomalies.Frozen)renderer).infected:renderer.a);
+            if(model.shapes.get(name).size()!=counts[i])throw new Error(name);
+            glLoadIdentity();glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            glColor4f(1,1,1,1);
+            glRotatef(14,1,0,0);glRotatef(-32,0,1,0);
+            float scale=i==6?1.8f:i==0?1.16f:.77f;
+            glScalef(scale,scale,scale);glTranslatef(0,-heights[i]/2,0);
+            renderer.a(mob,0,0,0,0,1);
+            if(glGetInteger(GL_TEXTURE_BINDING_2D)!=mc.p.b("/scpb/"+(i==6?name:"SCP"+SCPExtras.skin(mob))+".png"))
+                throw new Error("Missing texture "+name);
+            java.nio.ByteBuffer buf=org.lwjgl.BufferUtils.createByteBuffer(240*240*4);
+            glReadPixels(0,0,240,240,GL_RGBA,GL_UNSIGNED_BYTE,buf);
+            java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(240,240,1);
+            for(int j=0;j<240*240;j++)image.setRGB(j%240,239-j/240,Integer.reverseBytes(buf.getInt())>>>8);
+            javax.imageio.ImageIO.write(image,"png",new java.io.File(name+".png"));
+        }
+        glPopMatrix();glMatrixMode(GL_PROJECTION);glPopMatrix();glPopAttrib();
+        for(int turn=0;turn<4;turn++){
+            w.b(4,90,4,211,turn);
+            rp box=lr.m[211].c(w,4,90,4);
+            if(Math.abs(box.e-box.b-1.62)>.001||Math.abs(box.d-box.a-(turn%2==0?1.11:.49))>.001||
+                Math.abs(box.f-box.c-(turn%2==0?.49:1.11))>.001)throw new Error("019 bounds "+turn);
+        }
+        w.b(4,90,4,0,0);
+        System.out.println("019 + 217 PASS 7 models, 133 parts, NBT, hitboxes, vase rotations");
+    }
     static void legacy(CheckWorld w){
         int x=130,y=105,z=130;w.v=2;
         for(int i=-6;i<=6;i++)for(int j=-6;j<=6;j++)w.b(x+i,y-1,z+j,1,0);
@@ -540,11 +593,13 @@ public class mod_RoomCheck extends BaseMod {
             li items=(li)gui.d;
             List original=items.a;
             List<ul> vanilla=new ArrayList<ul>();
+            Set<Integer> filtered=new HashSet<Integer>();
+            for(int id:mod_SCPBeta.catalog)filtered.add(id);
             int removed=0;
             for(ul stack:(List<ul>)original){
                 boolean isSCP=false;
                 for(int id:mod_SCPBeta.catalog)if(stack.c==id)isSCP=true;
-                if(isSCP)removed++;else vanilla.add(stack);
+                if(isSCP)removed++;else if(!SCPInventory.weapon(stack))vanilla.add(stack);
             }
             SCPInventory.attach(gui);
             SCPInventory.attach(gui);
@@ -553,8 +608,8 @@ public class mod_RoomCheck extends BaseMod {
                 items.a(step/(float)(items.a.size()/8-7));
                 for(int slot=0;slot<72;slot++){
                     ul stack=items.b(slot).a();
-                    if(stack!=null && (stack.c>=8274 || stack.c>=191 && stack.c<=254))
-                        throw new Error("mod item in Minecraft tab "+stack.c);
+                    if(stack!=null && (filtered.contains(stack.c)||SCPInventory.weapon(stack)))
+                        throw new Error("SCP or Flan item in Minecraft tab "+stack.c);
                 }
             }
             items.a(0f);
@@ -563,6 +618,24 @@ public class mod_RoomCheck extends BaseMod {
             int x=(gui.m-gui.b)/2,y=(gui.n-gui.c)/2;
             org.lwjgl.opengl.GL11.glClear(256);
             gui.a(0,0,0f);
+            if(sv.f[8800]!=null&&SCPInventory.weapon(new ul(8800,1,0))){
+                gui.a(x+85,y+9,0);
+                int total=sv.f[9044]==null?4:245;
+                if(items.a.size()!=total||items.b(0).a().c!=8800||items.b(3).a().c!=8803)throw new Error("Flan tab");
+                for(int slot=0;slot<total;slot++)if(((ul)items.a.get(slot)).c!=8800+slot)throw new Error("Flan order "+slot);
+                items.a(1f);boolean found=false;
+                for(int n=0;n<72;n++)if(items.b(n).a()!=null&&items.b(n).a().c==8799+total)found=true;
+                if(!found)throw new Error("Flan last item");
+                items.a(0f);
+                glClear(GL_DEPTH_BUFFER_BIT);gui.a(0,0,0f);
+                int width=org.lwjgl.opengl.Display.getWidth(),height=org.lwjgl.opengl.Display.getHeight();
+                java.nio.ByteBuffer pixels=org.lwjgl.BufferUtils.createByteBuffer(width*height*4).order(java.nio.ByteOrder.BIG_ENDIAN);
+                org.lwjgl.opengl.GL11.glReadPixels(0,0,width,height,6408,5121,pixels);
+                java.awt.image.BufferedImage pic=new java.awt.image.BufferedImage(width,height,1);
+                for(int i=0;i<width*height;i++)pic.setRGB(i%width,height-1-i/width,pixels.getInt(i*4)>>>8);
+                javax.imageio.ImageIO.write(pic,"png",new java.io.File("weapons.png"));
+                System.out.println("WEAPONS TAB PASS");
+            }
             gui.a(x+120,y+9,0);
             int[] ids=mod_SCPBeta.catalog;
             if(items.a.size()!=ids.length)throw new Error("catalog size");
@@ -691,6 +764,7 @@ public class mod_RoomCheck extends BaseMod {
             ruins(new CheckWorld(mc.c().a("Ruins"+System.currentTimeMillis(),true)));
             Player player=new Player(world);
             world.c(0,0);
+            clockwork(mc,world);
             for(int id=200;id<=203;id++)for(int face=0;face<6;face++){
                 world.b(4,120,4,id,0);
                 lr r=lr.m[id];

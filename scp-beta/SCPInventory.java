@@ -4,12 +4,17 @@ import net.minecraft.client.Minecraft;
 
 // Keep Beta's container, player hotbar, click handling and scroll bar intact.
 final class SCPInventory extends vj {
-    private static boolean lastSCP;
+    private static int lastTab;
     private final on screen;
     private final li creative;
     private final List<ul> normal, scp;
-    private float normalScroll, scpScroll;
-    private boolean selected;
+    private final float[] scroll=new float[3];
+    private final List<ul> weapons=new ArrayList<ul>();
+    private int selected;
+
+    static boolean weapon(ul item){
+        return item.a()!=null&&item.a().getClass().getName().startsWith("mod_FlanBeta$");
+    }
 
     @SuppressWarnings("unchecked")
     static void attach(on screen){
@@ -22,65 +27,78 @@ final class SCPInventory extends vj {
         super(8274,(screen.m-screen.b)/2+7,(screen.n-screen.c)/2+3,162,13,"SCP");
         this.screen=screen;
         creative=(li)screen.d;
-        // A resize clears the button list but reuses the container.
-        if(creative.a instanceof Catalog){
-            Catalog old=(Catalog)creative.a;
-            normal=old.normal;
-            scp=old;
-            selected=true;
-        }else{
-            // Beta automatically appends registered items after the vanilla blocks.
-            normal=creative.a;
-            int before=normal.size();
-            mod_SCPBeta.removeCatalog(normal);
-            if(normal.size()!=before)creative.a(0F);
-            scp=new Catalog(normal);
-            if(lastSCP)select(true);
+        Catalog old=creative.a instanceof Catalog?(Catalog)creative.a:null;
+        normal=old==null?creative.a:old.normal;
+        int before=normal.size();
+        mod_SCPBeta.removeCatalog(normal);
+        for(java.util.Iterator<ul> it=normal.iterator();it.hasNext();){
+            if(weapon(it.next()))it.remove();
         }
+        if(before!=normal.size())creative.a(0F);
+        scp=new Catalog(normal,2);
+        for(int id:mod_SCPBeta.catalog)scp.add(new ul(id,1,0));
+        for(int id=8800;id<sv.f.length;id++){
+            if(sv.f[id]!=null&&sv.f[id].getClass().getName().startsWith("mod_FlanBeta$"))weapons.add(new ul(id,1,0));
+        }
+        if(old!=null)selected=old.tab;
+        else if(lastTab!=1||!weapons.isEmpty())select(lastTab);
     }
 
     private static final class Catalog extends ArrayList<ul>{
         final List<ul> normal;
-        Catalog(List<ul> normal){
-            this.normal=normal;
-            for(int id:mod_SCPBeta.catalog)add(new ul(id,1,0));
-        }
+        final int tab;
+        Catalog(List<ul> normal,int tab){this.normal=normal;this.tab=tab;}
     }
 
-    private void select(boolean next){
+    private void select(int next){
         if(next==selected)return;
         try{
             // on.g is the fractional position of the native scroll thumb.
             float current=ModLoader.<Float,on>getPrivateValue(on.class,screen,"g");
-            if(selected)scpScroll=current;else normalScroll=current;
-            float position=next?scpScroll:normalScroll;
+            scroll[selected]=current;
+            float position=scroll[next];
             ModLoader.setPrivateValue(on.class,screen,"g",position);
-            creative.a=next?scp:normal;
+            if(next==1){
+                Catalog list=new Catalog(normal,1);
+                list.addAll(weapons);
+                creative.a=list;
+            }else creative.a=next==2?scp:normal;
             creative.a(position);
-            selected=lastSCP=next;
+            selected=lastTab=next;
         }catch(NoSuchFieldException ex){throw new IllegalStateException(ex);}
     }
 
     public boolean c(Minecraft mc,int x,int y){
         if(!super.c(mc,x,y))return false;
-        select(x>=c+81);
+        select(weapons.isEmpty()?(x>=c+81?2:0):(x<c+64?0:x<c+111?1:2));
         return true;
     }
 
     public void a(Minecraft mc,int x,int y){
-        drawTab(mc,c,false,x,y);
-        drawTab(mc,c+81,true,x,y);
+        if(weapons.isEmpty()){
+            drawTab(mc,c,81,0,x,y);
+            drawTab(mc,c+81,81,2,x,y);
+        }else{
+            drawTab(mc,c,64,0,x,y);
+            drawTab(mc,c+64,47,1,x,y);
+            drawTab(mc,c+111,51,2,x,y);
+        }
     }
 
-    private void drawTab(Minecraft mc,int x,boolean isSCP,int mx,int my){
-        boolean active=selected==isSCP;
-        boolean hover=mx>=x && mx<x+81 && my>=d && my<d+b;
+    private void drawTab(Minecraft mc,int x,int width,int tab,int mx,int my){
+        boolean active=selected==tab;
+        boolean isSCP=tab==2;
+        boolean hover=mx>=x && mx<x+width && my>=d && my<d+b;
         int fill=active?0xffc6c6c6:hover?0xffa7afc4:0xff858585;
-        a(x,d,x+81,d+b,0xff444444);
-        a(x+1,d,x+80,d+b-1,active?0xffffffff:0xffbcbcbc);
-        a(x+2,d+1,x+80,d+b-(active?0:1),fill);
-        String label=isSCP?"SCP":"Minecraft";
-        int left=x+(81-12-mc.q.a(label))/2;
+        a(x,d,x+width,d+b,0xff444444);
+        a(x+1,d,x+width-1,d+b-1,active?0xffffffff:0xffbcbcbc);
+        a(x+2,d+1,x+width-1,d+b-(active?0:1),fill);
+        String label=tab==1?"Оружие":isSCP?"SCP":"Minecraft";
+        if(tab==1||width<mc.q.a(label)+14){
+            mc.q.b(label,x+(width-mc.q.a(label))/2,d+3,active?0x232323:0x101010);
+            return;
+        }
+        int left=x+(width-12-mc.q.a(label))/2;
         int y=d+3;
         if(isSCP){
             a(left,y,left+9,y+7,0xff26313c);

@@ -1,0 +1,10 @@
+Name Вектор-24
+ShortName v24
+ItemID 8802
+Ammo v24mag
+Damage 5
+ShootDelay 3
+Mode FullAuto
+ReloadTime 36
+Accuracy 1.3
+Recoil 0.8

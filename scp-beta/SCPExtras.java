@@ -68,7 +68,9 @@ final class SCPExtras extends qr {
         String name=skin(mob);if(name==null||mob.a(clockwork))return false;
         mob.a(new ade(23,Integer.MAX_VALUE,0));
         mob.bz=name.equals("Zombie")?40:name.equals("Creeper")?25:20;
-        if(mob instanceof SCPMobs.Creature)mob.bn="/scpb/SCPTestificate.png";
+        // Beta animals already use the source dimensions. Rebuild the live box
+        // immediately, including when a DNA sample creates a new entity.
+        mob.d(mob.o,mob.p,mob.q);
         mob.k.a(mob,"random.click",1,.6f);return true;
     }
     static class Tool extends sv implements ITextureProvider{
@@ -84,6 +86,7 @@ final class SCPExtras extends qr {
                 case 3:m=new py(w);break;case 4:m=new sn(w);break;
                 default:m=new SCPMobs.Creature(w,SCPMobs.Kind.HUMAN);
             }
+            if(m instanceof SCPMobs.Creature)m.a(.6f,1.8f);
             m.c(x+.5,y+.01,z+.5,p.u,0);
             if(!w.a(m,m.y).isEmpty()||!w.a(m))return false;
             infect(m);if(!p.aW.d)stack.a--;return true;

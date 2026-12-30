@@ -2,6 +2,10 @@ import net.minecraft.client.Minecraft;
 
 public class mod_SCPNet extends BaseModMp {
     private wt connection;
+    private FlanClient flan;
+    private static boolean scpWorld(rv world){
+        return world.s()==173096L||world.s()==-2707487019955968212L;
+    }
     public String Version(){return "SCPNet 0.18";}
     public mod_SCPNet(){ModLoader.SetInGameHook(this,true,false);ModLoader.SetInGUIHook(this,true,false);}
     public void ModsLoaded(){
@@ -15,14 +19,46 @@ public class mod_SCPNet extends BaseModMp {
     }
     public boolean OnTickInGame(float t,Minecraft mc){
         wt next=mc.s();
-        if(next!=null&&next!=connection&&mc.f!=null&&mc.f.s()==173096L){
+        if(next!=null&&next!=connection&&mc.f!=null&&scpWorld(mc.f)){
             next.c(new yc("/scpnet018"));
             connection=next;
+            if(sv.f[8800]!=null&&sv.f[8800].getClass().getName().equals("mod_FlanBeta$Gun")){
+                flan=new FlanClient();next.c(new yc("/flan04"));
+            }else flan=null;
         }
+        if(next!=null&&next==connection&&flan!=null)flan.input(mc,next);
         return true;
     }
 
+    static final class LoginChat extends so {
+        LoginChat(so previous){a=previous.a;cursorPosition=previous.cursorPosition;}
+        private boolean password(){
+            return a.matches("(?is)\\s*/(?:oldmineauth:)?pass(?:\\s.*)?");
+        }
+        protected void a(char ch,int key){
+            if((key==28||key==156)&&password()){
+                String command=a;
+                a="";cursorPosition=0;
+                if(l.s()!=null)l.s().c(new yc(command));
+                l.a((qr)null);
+                return;
+            }
+            super.a(ch,key);
+        }
+        public void a(int x,int y,float t){
+            String original=a;
+            try{
+                if(password())a=a.replaceFirst("(?i)^(\\s*/(?:oldmineauth:)?pass\\s).*","$1")+
+                    original.replaceFirst("(?i)^\\s*/(?:oldmineauth:)?pass(?:\\s|$)","").replaceAll(".","*");
+                super.a(x,y,t);
+            }finally{a=original;}
+        }
+    }
+
     public boolean OnTickInGUI(float t,Minecraft mc,qr screen){
+        if(screen!=null&&screen.getClass()==so.class&&mc.r==screen&&mc.f!=null&&mc.f.I&&scpWorld(mc.f)){
+            mc.a(new LoginChat((so)screen));return true;
+        }
         if(mc.f!=null&&mc.f.I&&mc.s()==connection&&screen instanceof on&&((on)screen).d instanceof li)
             SCPInventory.attach((on)screen);
         return true;
@@ -30,6 +66,7 @@ public class mod_SCPNet extends BaseModMp {
     public void HandlePacket(Packet230ModLoader packet){
         Minecraft mc=ModLoader.getMinecraftInstance();
         if(connection==null||mc.s()!=connection||mc.f==null)return;
+        if(packet.packetType>=8800&&packet.packetType<=8803){if(flan!=null)flan.packet(mc,packet);return;}
         if(packet.packetType==1){
             float[] f=packet.dataFloat;
             if(f.length==5&&packet.dataString.length==1)

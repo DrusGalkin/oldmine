@@ -1,0 +1,5 @@
+Name Магазин Вектор-24
+ShortName v24mag
+ItemID 8803
+RoundsPerItem 24
+MaxStackSize 8

@@ -11,8 +11,37 @@ public final class Server {
     static final Queue<Peer> incoming=new ConcurrentLinkedQueue<>();
     static final Semaphore slots=new Semaphore(LIMIT+4);
     static final List<Tile> tiles=new ArrayList<>();
-    static final Map<Integer,SCPMobs.Creature> mobs=new HashMap<>();
+    static final Map<Integer,wd> mobs=new HashMap<>();
+    static final Set<Integer> infected=new HashSet<>();
     static Arena world;
+    static java.util.function.Function<File,Arena> loadWorld=Arena::new;
+    static ps spawnPoint=new ps(0,64,0);
+    static void prepareMap()throws IOException{
+        ps origin=world.u();
+        int cx=origin.a>>4,cz=origin.c>>4;
+        for(int x=-RADIUS;x<=RADIUS;x++)for(int z=-RADIUS;z<=RADIUS;z++)
+            world.c(cx+x,cz+z);
+        // Keep the original spawn column when safe, otherwise find the nearest dry surface.
+        search:for(int r=0;r<=24;r++)for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=r)continue;
+            int x=origin.a+dx,z=origin.c+dz,y=127;
+            while(y>0&&world.a(x,y,z)==0)y--;
+            int id=world.a(x,y,z);
+            if(y<125&&id!=18&&id!=81&&id!=51&&world.g(x,y,z)){
+                spawnPoint=new ps(x,y+1,z);
+                break search;
+            }
+        }
+        if(spawnPoint==null)throw new IOException("No safe spawn");
+        world.a(spawnPoint);
+        cx=spawnPoint.a>>4;cz=spawnPoint.c>>4;
+        for(int x=-RADIUS;x<=RADIUS+1;x++)for(int z=-RADIUS;z<=RADIUS+1;z++)
+            world.c(cx+x,cz+z);
+        for(int x=-RADIUS;x<=RADIUS;x++)for(int z=-RADIUS;z<=RADIUS;z++)
+            tiles.add(new Tile(cx+x,cz+z));
+        world.a(true,null);
+        System.out.println("Seed "+world.s()+" | spawn "+spawnPoint.a+" "+spawnPoint.b+" "+spawnPoint.c);
+    }
     static int tick;
     static volatile boolean running=true;
 
@@ -29,17 +58,27 @@ public final class Server {
     }
     static void sendAll(vl packet,Peer except){
         byte[] bytes=encode(packet);
-        for(Peer peer:online)if(peer.player!=null&&peer!=except)peer.offer(bytes);
+        for(Peer peer:online)if(peer.auth.active()&&peer!=except)peer.offer(bytes);
     }
     static void chat(String msg){
         System.out.println(msg);
         sendAll(new yc(msg),null);
     }
     static zu remove(int id){zu packet=new zu();packet.a=id;return packet;}
-    static ut spawn(SCPMobs.Creature mob){
+    static ut spawn(wd mob){
         ut packet=new ut(mob);
-        packet.b=(byte)(-1-mob.type.ordinal());
+        if(mob instanceof SCPMobs.Creature)packet.b=(byte)(-1-((SCPMobs.Creature)mob).type.ordinal());
         return packet;
+    }
+    static vl virus(wd mob,boolean present){
+        if(!present){
+            ww clear=new ww();clear.a=mob.f;clear.b=(byte)SCPExtras.clockwork.H;
+            return clear;
+        }
+        // Packet 41 only carries a signed short. Refresh long effects before expiry.
+        qx effect=new qx();effect.a=mob.f;effect.b=(byte)SCPExtras.clockwork.H;
+        effect.d=(short)Math.min(Short.MAX_VALUE,mob.b(SCPExtras.clockwork).b());
+        return effect;
     }
     static class Tile {
         final vy chunk;
@@ -65,7 +104,7 @@ public final class Server {
             out.writeInt(compressed.size());compressed.writeTo(out);
             boolean changed=data!=null;
             data=bytes.toByteArray();
-            if(changed)for(Peer peer:online)if(peer.player!=null)peer.offer(data);
+            if(changed)for(Peer peer:online)if(peer.auth.active())peer.offer(data);
         }
         void load(Peer peer){
             zx start=new zx();start.a=chunk.l;start.b=chunk.m;start.c=true;
@@ -78,9 +117,10 @@ public final class Server {
         Player(Peer peer,String name){
             super(world);
             this.peer=peer;aD=name;H=0;aW.a=aW.c=aW.d=true;
-            c(.5,64,.5,0,0);
+            c(spawnPoint.a+.5,spawnPoint.b,spawnPoint.c+.5,0,0);
         }
         public void s(){}
+        public float B(){return 1.62f;} // Network coordinates are measured from the feet.
         int sentHealth=-1,sentFood=-1;
         qx effectPacket(ade active){
             qx packet=new qx();packet.a=f;packet.b=(byte)active.a();packet.c=(byte)active.c();
@@ -104,9 +144,10 @@ public final class Server {
             aD();
             if(!aW.d)at().a(this);
             if(bz<=0){
+                peer.flan.leave();peer.carry.detach();peer.seat=null;
                 bz=20;aa=60;X=0;at().a(20);at().b(5f);
                 for(Object id:new ArrayList<Object>(bR.keySet()))f((Integer)id);
-                c(.5,64,.5,0,0);peer.teleport();b("Возрождение в центре арены");
+                c(spawnPoint.a+.5,spawnPoint.b,spawnPoint.c+.5,0,0);peer.teleport();b("Возрождение в центре арены");
             }
             if(sentHealth!=bz||sentFood!=at().a()){
                 cs health=new cs();health.a=sentHealth=bz;health.b=sentFood=at().a();health.c=at().d();
@@ -120,7 +161,17 @@ public final class Server {
         final Socket socket;
         final BlockingQueue<vl> input=new ArrayBlockingQueue<>(256);
         final BlockingQueue<byte[]> output=new ArrayBlockingQueue<>(768);
+        final OldmineAuth auth=new OldmineAuth(this);
+        final FlanNetwork flan=new FlanNetwork(this);
+        final OldmineCarry carry=new OldmineCarry(this);
         Player player;
+        ps seat;
+        boolean closing,networkRequested;
+        void kick(String reason){
+            if(closing)return;
+            closing=true;
+            send(new adw(reason));
+        }
         boolean ready,hello,legacy;
         int last=tick,action=-100;
         Peer(Socket socket){this.socket=socket;}
@@ -159,33 +210,64 @@ public final class Server {
             },"SCP-read").start();
         }
         void teleport(){
-            send(new cu(player.o,player.p+1.62,player.p,player.q,player.u,player.v,false));
+            send(new cu(player.o,player.p+1.62F,player.p,player.q,player.u,player.v,false));
+        }
+        void login(xh login){
+            if(!hello||login.a!=17){kick("Use Minecraft Beta 1.8.1");return;}
+            int count=0;
+            for(Peer other:online)if(other.auth.name!=null)count++;
+            if(count>=LIMIT){kick("Server full");return;}
+            auth.begin(login.b);
+        }
+        void welcome(){
+            player=new Player(this,auth.name);
+            xh result=new xh("",player.f);
+            result.c=world.s();result.d=auth.active()?1:0;result.f=2;result.g=(byte)128;result.h=LIMIT;
+            send(result);
+            zi pos=new zi();pos.a=spawnPoint.a;pos.b=spawnPoint.b;pos.c=spawnPoint.c;send(pos);
+            if(!auth.active()){
+                for(Tile tile:tiles)if(tile.chunk.l==(spawnPoint.a>>4)&&tile.chunk.m==(spawnPoint.c>>4))tile.load(this);
+                teleport();
+            }
         }
         @SuppressWarnings("unchecked")
-        void login(xh login){
-            String name=login.b;
-            if(!hello||login.a!=17||!name.matches("[\\p{L}0-9_]{1,16}")){
-                send(new adw("Use Beta 1.8.1 and a valid nickname"));return;
-            }
-            if(world.i.size()>=LIMIT){send(new adw("Server full"));return;}
-            for(Peer peer:online)if(peer.player!=null&&name.equalsIgnoreCase(peer.player.aD)){
-                send(new adw("Nickname already in use"));return;
-            }
-            player=new Player(this,name);
+        void enter(String notice){
             world.i.add(player);
-            xh result=new xh("",player.f);
-            result.c=173096L;result.d=1;result.f=2;result.g=(byte)128;result.h=LIMIT;
-            send(result);
-            zi pos=new zi();pos.b=64;send(pos);
+            qc mode=new qc();mode.b=3;mode.c=1;send(mode);
             for(Tile tile:tiles)tile.load(this);
             teleport();
-            for(Peer peer:online)if(peer!=this&&peer.player!=null){
+            for(Peer peer:online)if(peer!=this&&peer.auth.active()){
                 send(new gt(peer.player));
                 for(Object effect:peer.player.bR.values())send(peer.player.effectPacket((ade)effect));
             }
+            for(Peer peer:online)if(peer.auth.active()&&peer.carry.carrier!=null)
+                send(peer.carry.mount(peer.carry.carrier.peer.player.f));
             sendAll(new gt(player),this);
-            chat("+ "+name);
+            chat("+ "+auth.name);
+            player.b(notice);
             player.b("SCPBeta 0.18 | /help | /doc 173 | /spawn");
+            if(networkRequested)enableNetwork();
+        }
+        void enableNetwork(){
+            if(ready)return;
+            ready=true;flan.enable();
+            for(wd mob:mobs.values()){
+                send(spawn(mob));
+                if(mob.a(SCPExtras.clockwork))send(virus(mob,true));
+            }
+        }
+        void receiveChat(String text){
+            if(auth.command(text))return;
+            text=text.trim();
+            if(text.equals("/scpnet018")||text.equals("/scpnet017")){
+                legacy=text.equals("/scpnet017");networkRequested=true;
+                if(auth.active())enableNetwork();
+                return;
+            }
+            if(text.equals("/flan04")){flan.requested=true;flan.enable();return;}
+            if(!auth.active()){player.b("Сначала войдите через /pass <пароль>");return;}
+            if(text.startsWith("/fb ")){flan.command(text);return;}
+            message(text);
         }
         void syncBar(){
             for(int i=0;i<9;i++){
@@ -225,13 +307,8 @@ public final class Server {
             }
             if(text.matches("/select [0-9]{1,2}")){select(Integer.parseInt(text.substring(8)));return;}
 
-            if(text.equals("/scpnet018")||text.equals("/scpnet017")){
-                legacy=text.equals("/scpnet017");
-                if(legacy)player.b("Обновите SCPNet.jar до 0.18 для новых меню и стульев.");
-                if(!ready){ready=true;for(SCPMobs.Creature mob:mobs.values())send(spawn(mob));}
-                return;
-            }
-            if(text.equals("/spawn")){player.c(.5,64,.5,0,0);teleport();return;}
+            if(text.equalsIgnoreCase("/throw")){carry.launch();return;}
+            if(text.equals("/spawn")){flan.leave();carry.detach();seat=null;player.c(spawnPoint.a+.5,spawnPoint.b,spawnPoint.c+.5,0,0);teleport();return;}
             if(text.startsWith("/doc ")){
                 for(int i=0;i<SCPRooms.plans.size();i++)if(SCPRooms.plans.get(i).code.equalsIgnoreCase(text.substring(5))){
                     player.as.a[player.as.c]=new ul(8400+i,1,0);syncBar();return;
@@ -239,14 +316,14 @@ public final class Server {
                 player.b("Нет такой схемы. Пример /doc 173");return;
             }
             if(text.equals("/list")){
-                for(Peer p:online)if(p.player!=null)player.b(p.player.aD);return;
+                for(Peer p:online)if(p.auth.active())player.b(p.player.aD);return;
             }
-            if(text.startsWith("/")){player.b("/doc 173 | /spawn | /list | /gamemode 0/1 | /time set 0 | /effect clear");return;}
+            if(text.startsWith("/")){player.b("/throw | /doc 173 | /spawn | /list | /gamemode 0/1 | /time set 0 | /effect clear");return;}
             chat("<"+player.aD+"> "+text);
         }
         boolean near(int x,int y,int z){
             double dx=x+.5-player.o,dy=y+.5-player.p-1.62,dz=z+.5-player.q;
-            return y>0&&y<128&&Math.abs(x)<=72&&Math.abs(z)<=72&&dx*dx+dy*dy+dz*dz<64;
+            return y>0&&y<128&&Math.abs(x-spawnPoint.a)<=72&&Math.abs(z-spawnPoint.c)<=72&&dx*dx+dy*dy+dz*dz<64;
         }
         void block(int x,int y,int z){
             if(y<0||y>=128)return;
@@ -277,13 +354,15 @@ public final class Server {
             int item=held==null?0:held.c;
             if(held!=null&&(item<=0||item>=sv.f.length||sv.f[item]==null||held.a<1||held.a>64))return;
             if(side!=255&&(side<0||side>5||!near(x,y,z)))return;
+            if(item>=8800&&item<=9044){flan.use(use);return;}
+            if(!player.aW.d&&player.aj()!=null&&player.aj().c>=8800&&player.aj().c<=9044)return;
             player.as.a[player.as.c]=held;
             if(side==255){useAir(held);return;}
             int target=world.a(x,y,z);
             int nx=x+(side==5?1:side==4?-1:0),ny=y+(side==1?1:side==0?-1:0),nz=z+(side==3?1:side==2?-1:0);
             try{
                 if(item>=8400&&item<8400+SCPRooms.plans.size()){
-                    if(tick-action<10||Math.abs(nx)>48||Math.abs(nz)>48||mobs.size()>=100){
+                    if(tick-action<10||Math.abs(nx-spawnPoint.a)>48||Math.abs(nz-spawnPoint.c)>48||mobs.size()>=100){
                         player.b("Стройте ближе к центру. Лимит 100 существ.");return;
                     }
                     action=tick;
@@ -300,7 +379,10 @@ public final class Server {
                     open(target,x,y,z);return;
                 }
                 if(target==220||target>=236&&target<=238){
-                    if(!legacy&&!world.g(x,y+1,z))open(236,x,y,z);
+                    if(!legacy&&ready&&carry.carrier==null&&carry.passenger==null&&!world.g(x,y+1,z)){
+                        seat=seat==null?new ps(x,y,z):null;
+                        open(236,x,y,z);
+                    }
                     return;
                 }
                 if(target==lr.aZ.bA){
@@ -323,7 +405,9 @@ public final class Server {
                 if(target==64||target==69||target==77||target==96||target==107){
                     lr.m[target].b(world,x,y,z,player);return;
                 }
-                if(held!=null&&ny>0&&ny<128&&(held.a() instanceof qi||held.a() instanceof aau||
+                boolean dna=item>=SCPExtras.DNA&&item<SCPExtras.DNA+6;
+                if(dna&&mobs.size()>=100){player.b("Лимит 100 существ.");return;}
+                if(held!=null&&ny>0&&ny<128&&(dna||held.a() instanceof qi||held.a() instanceof aau||
                         held.a() instanceof SCPItems.Poster||item==8603)){
                     ul stack=player.aW.d?held.k():held;
                     if(stack.a(player,world,x,y,z,side)&&!player.aW.d){
@@ -337,34 +421,58 @@ public final class Server {
             last=tick;
             if(packet instanceof adw){close();return;}
             if(player==null){
-                if(packet instanceof qw)send(new adw("SCPBeta 0.18\u00a7"+world.i.size()+"\u00a7"+LIMIT));
+                if(packet instanceof qw)kick("SCPBeta 0.18\u00a7"+world.i.size()+"\u00a7"+LIMIT);
                 else if(packet instanceof gy){hello=true;send(new gy("-"));}
                 else if(packet instanceof xh)login((xh)packet);
+                return;
+            }
+            if(packet instanceof yc){receiveChat(((yc)packet).a);return;}
+            if(!auth.active()){
+                if(packet instanceof ep&&((ep)packet).h){
+                    ep move=(ep)packet;
+                    if(Math.abs(move.a-player.o)>.001||Math.abs(move.c-player.q)>.001||
+                            Math.abs(move.b-player.p)>.001)teleport();
+                }
+                return;
+            }
+            if(packet instanceof aax){
+                int action=((aax)packet).b;
+                if(action==1||action==2){
+                    carry.sneak(action==1);
+                    if(action==1){seat=null;flan.leave();}
+                }
                 return;
             }
             if(packet instanceof ep){
                 ep move=(ep)packet;
                 if(move.i&&Float.isFinite(move.e)&&Float.isFinite(move.f)){player.u=move.e;player.v=move.f;}
-                if(move.h){
+                if(move.h&&carry.carrier==null&&player.j==null){
                     // Beta sends two -999 coordinates for mounted movement.
                     if(move.b==-999&&move.d==-999)return;
-                    if(!(Math.abs(move.a)<70&&Math.abs(move.c)<70&&move.b>0&&move.b<160)){
+                    if(!(Math.abs(move.a-spawnPoint.a)<70&&Math.abs(move.c-spawnPoint.c)<70&&move.b>0&&move.b<160)){
                         teleport();return;
                     }
+                    if(seat!=null&&(Math.abs(move.a-seat.a) > 1.5||Math.abs(move.c-seat.c)>1.5))seat=null;
                     player.c(move.a,move.b,move.c,player.u,player.v);
+                    carry.follow();
                 }
-            }else if(packet instanceof yc)message(((yc)packet).a.trim());
+            }
             else if(packet instanceof tm){
                 int slot=((tm)packet).a;if(slot>=0&&slot<9)player.as.c=slot;
             }else if(packet instanceof cd){
                 cd edit=(cd)packet;
+                if(player.aW.d&&flan.enabled&&edit.a>=5&&edit.a<=8){
+                    if(edit.b==-1)player.as.b[8-edit.a]=null;
+                    else if(edit.b>=8942&&edit.b<=8979&&sv.f[edit.b] instanceof mod_FlanBeta.Suit
+                            &&mod_FlanBeta.catalog.get(edit.b).number("Slot")==edit.a-5)
+                        player.as.b[8-edit.a]=new ul(edit.b,1,0);
+                }
                 if(player.aW.d&&edit.a>=36&&edit.a<45&&(edit.b==-1||edit.b>0&&edit.b<sv.f.length&&sv.f[edit.b]!=null))
                     player.as.a[edit.a-36]=edit.b<0?null:new ul(edit.b,edit.c,edit.d);
             }else if(packet instanceof dv)place((dv)packet);
             else if(packet instanceof a){
                 a hit=(a)packet;
-                SCPMobs.Creature mob=mobs.get(hit.b);
-                if(hit.c==1&&mob!=null&&mob.d(player)<7)mob.a(je.a(player),EffectRules.attack(6,player));
+                interact(hit);
             }
             else if(packet instanceof fi){
                 fi dig=(fi)packet;
@@ -377,6 +485,19 @@ public final class Server {
                 }
             }
         }
+        void interact(a hit){
+            if(flan.interact(hit))return;
+            wd mob=mobs.get(hit.b);
+            if(mob==null){if(hit.c==0)carry.pick(hit.b);return;}
+            if(!mob.G()||mob.d(player)>=7)return;
+            if(hit.c==1)mob.a(je.a(player),EffectRules.attack(6,player));
+            else if(hit.c==0){
+                ul stack=player.aj();
+                if(stack!=null&&stack.c==8608&&stack.a>0&&SCPExtras.infect(mob)&&!player.aW.d){
+                    player.as.a(player.as.c,1);syncBar();
+                }
+            }
+        }
     }
 
     static void update()throws IOException{
@@ -385,35 +506,48 @@ public final class Server {
         while((next=incoming.poll())!=null)online.add(next);
         for(Iterator<Peer> it=online.iterator();it.hasNext();){
             Peer peer=it.next();
-            if(peer.socket.isClosed()||tick-peer.last>600){
+            if(peer.socket.isClosed()||tick-peer.last>1500){
                 peer.close();it.remove();slots.release();
-                if(peer.player!=null){
-                    world.i.remove(peer.player);sendAll(remove(peer.player.f),null);
+                peer.flan.leave();peer.carry.detach();
+                if(peer.player!=null&&world.i.remove(peer.player)){
+                    sendAll(remove(peer.player.f),null);
                     chat("- "+peer.player.aD);
                 }
                 continue;
             }
-            for(int n=0;n<40;n++){
+            peer.auth.poll(System.currentTimeMillis());
+            if(!peer.auth.active()&&peer.player!=null&&tick%100==0)peer.send(new wh(tick));
+            for(int n=0;!peer.closing&&n<40;n++){
                 vl packet=peer.input.poll();if(packet==null)break;
                 try{peer.handle(packet);}catch(Exception e){e.printStackTrace();peer.close();break;}
             }
         }
         if(!world.i.isEmpty()){
+            for(Peer peer:online)if(peer.auth.active())peer.flan.update();
             world.c();world.l();
-            for(Peer peer:online)if(peer.player!=null)peer.player.updatePlayer();
+            for(Peer peer:online)if(peer.auth.active()){peer.player.updatePlayer();peer.carry.follow();}
             Anomalies.clean(world,(sz)world.i.get(0));
             if(tick%2==0){
+                FlanNetwork.sync();
                 for(Tile tile:tiles)tile.refresh();
                 Set<Integer> gone=new HashSet<>(mobs.keySet());
-                for(Object entity:world.g)if(entity instanceof SCPMobs.Creature){
-                    SCPMobs.Creature mob=(SCPMobs.Creature)entity;
+                for(Object entity:world.g){
+                    if(!(entity instanceof wd))continue;
+                    wd mob=(wd)entity;
+                    if(!(mob instanceof SCPMobs.Creature)&&SCPExtras.skin(mob)==null)continue;
                     gone.remove(mob.f);
                     boolean fresh=mobs.put(mob.f,mob)==null;
                     vl packet=fresh?spawn(mob):new jr(mob);
-                    for(Peer p:online)if(p.ready)p.send(packet);
+                    boolean active=mob.a(SCPExtras.clockwork);
+                    boolean changed=active?infected.add(mob.f):infected.remove(mob.f);
+                    vl status=changed||active&&(fresh||tick%12000==0)?virus(mob,active):null;
+                    for(Peer p:online)if(p.ready){
+                        p.send(packet);
+                        if(status!=null)p.send(status);
+                    }
                 }
-                for(int id:gone){mobs.remove(id);sendAll(remove(id),null);}
-                for(Peer p:online)if(p.player!=null)sendAll(new jr(p.player),p);
+                for(int id:gone){mobs.remove(id);infected.remove(id);sendAll(remove(id),null);}
+                for(Peer p:online)if(p.auth.active()&&p.carry.carrier==null)sendAll(new jr(p.player),p);
             }
             if(tick%40==0){
                 sendAll(new wh(tick),null);th time=new th();time.a=world.t();sendAll(time,null);
@@ -426,16 +560,20 @@ public final class Server {
         String ip=args.length>0?args[0]:"127.0.0.1";
         int port=args.length>1?Integer.parseInt(args[1]):25565;
         File root=new File(args.length>2?args[2]:"server/worlds");
+        InetAddress local=InetAddress.getByName(ip);
+        if(!local.isLoopbackAddress())throw new IOException("OldmineAuth: only loopback connections are allowed");
         root.mkdirs();
+        OldmineAuth.sessions=root.toPath().resolve("OldmineAuth");
         try(RandomAccessFile file=new RandomAccessFile(new File(root,"server.lock"),"rw");
             java.nio.channels.FileLock lock=file.getChannel().tryLock();
-            ServerSocket listener=new ServerSocket(port,16,InetAddress.getByName(ip))){
+            ServerSocket listener=new ServerSocket(port,16,local)){
             if(lock==null)throw new IOException("Этот мир уже открыт");
             if(lr.m[1]==null)throw new IllegalStateException();
             vl.a(230,true,false,Packet230ModLoader.class);
             new mod_SCPBeta();
-            world=new Arena(root);
-            for(int x=-RADIUS;x<RADIUS;x++)for(int z=-RADIUS;z<RADIUS;z++)tiles.add(new Tile(x,z));
+            System.out.println(new mod_FlanBeta().Version()+" | "+(mod_FlanBeta.catalog.size()+4)+" items");
+            world=loadWorld.apply(root);
+            spawnPoint=null;prepareMap();
             CountDownLatch finished=new CountDownLatch(1);
             Runtime.getRuntime().addShutdownHook(new Thread(()->{
                 running=false;
@@ -445,12 +583,14 @@ public final class Server {
             Thread accept=new Thread(()->{
                 while(running)try{
                     Socket socket=listener.accept();
-                    socket.setTcpNoDelay(true);socket.setSoTimeout(30000);
+                    if(!socket.getInetAddress().isLoopbackAddress()){socket.close();continue;}
+                    socket.setTcpNoDelay(true);socket.setSoTimeout(75000);
                     if(!slots.tryAcquire()){socket.close();continue;}
                     Peer p=new Peer(socket);p.start();incoming.add(p);
                 }catch(SocketTimeoutException ignored){}catch(IOException e){if(running)e.printStackTrace();}
             });
             accept.setDaemon(true);accept.start();
+            System.out.println("OldmineAuth + OldmineCarry enabled (loopback only)");
             System.out.println("SCPBeta 0.18 | "+ip+":"+listener.getLocalPort()+" | "+root.getCanonicalPath());
             try{
                 while(running){

@@ -29,3 +29,5 @@ __pycache__/
 !/1.8.1/data/.minecraft/mods/SCP*.jar
 !/scp-beta/inventory-test.log
 !/scp-beta/server-test.log
+
+!/1.8.1/data/.minecraft/mods/FlanBeta.jar

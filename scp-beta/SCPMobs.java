@@ -28,7 +28,7 @@ public final class SCPMobs {
         BIGFOOT("1000",254,2.3f,50,5,.4f),
         WANDERER("1440",255,1.9f,9001,0,.37f),
         SLEEP("966",254,2.0f,9001,4,.45f),
-        PIPE("015",254,1.9f,60,7,.35f), VASE("019n2",255,.8f,20,3,.56f),
+        PIPE("015",254,1.9f,60,7,.35f), VASE("019n2",255,.2f,20,3,.56f),
         RAT("Rat",254,.42f,10,1,.48f), HUMAN("ClassDGuy",253,1.8f,30,0,.4f),
         CAIN("073",254,1.8f,150,0,.4f), ABLE("076",255,1.9f,150,8,.7f),
         SHADOW("080",254,1.8f,9001,4,.5f), ASH("273",254,1.8f,30,0,.7f),
@@ -85,8 +85,24 @@ public final class SCPMobs {
         void setup(Kind t){
             type=t;cg=t.speed;ae=t==Kind.ASH||t==Kind.STAIR||t==Kind.FIRE;
             if(t==Kind.OLD)hunt=new PocketMaze.Hunt();
-            a(t==Kind.SHEEP||t==Kind.STAIR?1f:t==Kind.HEART?.8f:t==Kind.DARK?.9f:t==Kind.REPTILE?1.8f:t.height<1?.52f:.63f,t.height);
+            a(t==Kind.VASE?.2f:t==Kind.SHEEP||t==Kind.STAIR?1f:t==Kind.HEART?.8f:t==Kind.DARK?.9f:t==Kind.REPTILE?1.8f:t.height<1?.52f:.63f,t.height);
             bn="/scpb/"+skin()+".png";
+            if(t==Kind.HUMAN)sync217();
+            d(o,p,q);
+        }
+        void sync217(){
+            boolean changed=SCPExtras.clockwork!=null&&a(SCPExtras.clockwork);
+            a(changed?.6f:.63f,type.height);
+            bn=changed?"/scpb/SCPTestificate.png":"/scpb/"+skin()+".png";
+            d(o,p,q);
+        }
+        protected void b(ade effect){
+            super.b(effect);
+            if(type==Kind.HUMAN&&effect.a()==23)sync217();
+        }
+        protected void d(ade effect){
+            super.d(effect);
+            if(type==Kind.HUMAN&&effect.a()==23)sync217();
         }
         String skin(){
             if(type==Kind.EYE&&eyeB)return "131B";
@@ -114,7 +130,6 @@ public final class SCPMobs {
             if(tag.b("SCPCompanion"))owner=tag.i("SCPCompanion");
             wool=tag.e("SCPWool");hunger=tag.b("Hunger")?tag.e("Hunger"):7000;angry=tag.m("Aggro");
             setup(n>=0 && n<kinds.length?kinds[n]:Kind.STATUE);
-            if(type==Kind.HUMAN&&SCPExtras.clockwork!=null&&a(SCPExtras.clockwork))bn="/scpb/SCPTestificate.png";
             if(type==Kind.DRAGON)owner=tag.i("DragonOwner");
             if(type==Kind.OLD)hunt.load(tag);
         }
@@ -330,7 +345,13 @@ public final class SCPMobs {
         final rx human=new rx();
         final kd spider=new kd();
         final Map<String,List<Part>> shapes=new HashMap<String,List<Part>>();
-        Model(){
+        Model(){this(false);}
+        Model(boolean infectedOnly){
+            if(infectedOnly){
+                for(String name:new String[]{"Cow","Pig","Spider","Zombie","Creeper"})load("217"+name);
+                return;
+            }
+            load("217Testificate");
             for(Kind kind:kinds)load(kind.skin);
             load("594UnSheered");load("096Cry");load("096Aggro");
         }
@@ -346,13 +367,32 @@ public final class SCPMobs {
             shapes.put(skin,parts);
         }
         public void a(kj mob,float walk,float weight,float time,float yaw,float pitch,float scale){
+            wd living=(wd)mob;
+            if(SCPExtras.clockwork!=null && living.a(SCPExtras.clockwork)){
+                String kind=SCPExtras.skin(living);
+                List<Part> parts=shapes.get("217"+kind);
+                if(parts!=null){
+                    for(Part part:parts){
+                        part.clockwork(kind,walk,weight,yaw,pitch);
+                        part.box.a(scale);
+                    }
+                    return;
+                }
+            }
             Creature c=(Creature)mob;
             float swing=c.type==Kind.STATUE?0:(float)Math.cos(walk*.6662f)*weight;
             if(c.type==Kind.SPIDER){spider.a(mob,walk,weight,time,yaw,pitch,scale);return;}
             String shape=shapes.containsKey(c.skin())?c.skin():c.type.skin;
             if(!shapes.containsKey(shape)){human.a(mob,walk,weight,time,yaw,pitch,scale);return;}
             for(Part part:shapes.get(shape)){
-                if(c.type==Kind.REPTILE)part.reptile(swing,walk,weight,time,yaw,pitch);
+                if(c.type==Kind.VASE){
+                    if(part.name.equals("head"))part.look(yaw,pitch);
+                    else if(part.name.endsWith("1")||part.name.endsWith("2")){
+                        part.box.f=(part.name.endsWith("1")?1.4f:-1.4f)*swing;
+                        part.box.g=part.name.startsWith("back")?-.2f:0;
+                    }
+                }
+                else if(c.type==Kind.REPTILE)part.reptile(swing,walk,weight,time,yaw,pitch);
                 else if(c.type==Kind.HEART){
                     float spread=c.flight>0||c.face!=null?.47f:0;
                     part.box.f=part.angle+(part.name.startsWith("leg")?Math.signum(part.baseX)*(.45f*swing+spread):
@@ -385,6 +425,29 @@ public final class SCPMobs {
             motion=name.equals("rightleg")||name.equals("leftarm")?.8f:
                 name.equals("leftleg")||name.equals("rightarm")?-.8f:0;
         }
+        void look(float yaw,float pitch){
+            box.g=(float)Math.toRadians(yaw);
+            box.f=(float)Math.toRadians(pitch);
+        }
+        static final float[] phase={0,3.1415927f,1.5707964f,4.712389f};
+        void clockwork(String kind,float walk,float weight,float yaw,float pitch){
+            float step=walk*.6662f,swing=1.4f*(float)Math.cos(step)*weight;
+            if(name.startsWith("head")||name.startsWith("nose")||name.startsWith("cw")||
+               kind.equals("Cow")&&(name.startsWith("horn")||name.startsWith("thing"))){
+                look(yaw,pitch);
+            }else if(kind.equals("Spider")&&name.startsWith("leg")){
+                int index=name.charAt(3)-'1',pair=index/2;
+                float side=(index&1)==0?1:-1;
+                float spread=pair==0||pair==3?.7853982f:.7853982f*.74f;
+                box.g=side*((pair<2?spreadBase(pair):-spreadBase(3-pair))-.4f*(float)Math.cos(step*2+phase[pair])*weight);
+                box.h=side*(-spread+.4f*Math.abs((float)Math.sin(step+phase[pair]))*weight);
+            }else if(name.startsWith("leg")){
+                box.f=name.equals("leg2")||name.equals("leg3")?-swing:swing;
+            }else if(name.equals("pegleg"))box.f=kind.equals("Cow")?-swing:swing;
+            else if(name.equals("rightleg"))box.f=swing;
+            else if(name.equals("leftleg"))box.f=-swing;
+        }
+        float spreadBase(int pair){return pair==0?.7853982f:.3926991f;}
         void reptile(float swing,float walk,float weight,float time,float yaw,float pitch){
             if(name.startsWith("leg")||name.startsWith("finger")||name.startsWith("knee")){
                 box.f=angle+((baseX<0)==(box.e>0)?1:-1)*.71f*swing;

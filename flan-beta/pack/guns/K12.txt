@@ -1,0 +1,10 @@
+Name К-12
+ShortName k12
+ItemID 8800
+Ammo k12mag
+Damage 6
+ShootDelay 6
+Mode SemiAuto
+ReloadTime 24
+Accuracy 0.6
+Recoil 1.4

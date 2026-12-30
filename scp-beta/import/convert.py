@@ -8,10 +8,11 @@ def tex(name,file):
  (out/(file+'.png')).write_bytes(data)
  return struct.unpack('>II',data[16:24])
 for file in ['SCPItems','SCPblox','SCPPearls']:tex(file,file)
-skins={'594UnSheered':'594Unsheered','096Cry':'096Crying','096Aggro':'096Mad','096Docile':'096Crying','131':'131A','682':'Bosses/682/682','Real682':'Bosses/682/682','538':'SCP538','966':'966Infrared','629':'629Armed'}
+skins={'019n2':'019-2','594UnSheered':'594Unsheered','096Cry':'096Crying','096Aggro':'096Mad','096Docile':'096Crying','131':'131A','682':'Bosses/682/682','Real682':'Bosses/682/682','538':'SCP538','966':'966Infrared','629':'629Armed'}
+skins.update({'217'+kind:'SCP217/SCP'+kind for kind in 'Cow Pig Creeper Spider Zombie Testificate'.split()})
 for chunk in open('models').read().split('public class SCPCraft.models.SCPModel')[1:]:
  name=chunk.split()[0]
- try: width,height=tex('mobs/'+skins.get(name,name),name)
+ try: width,height=tex('mobs/'+skins.get(name,name),'SCP'+name[3:] if name.startswith('217') else name)
  except KeyError:continue
  body=chunk.split('Code:',1)[1].split('return',1)[0]
  parts={}; values=[]; label='';uv=[]
