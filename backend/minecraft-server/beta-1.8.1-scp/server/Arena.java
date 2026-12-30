@@ -2,8 +2,12 @@ import java.io.File;
 import java.util.Arrays;
 
 final class Arena extends rv {
-    Arena(File root){
-        super(new ed(root).a("arena",false),"arena",new dx(173096L,1,false));
+    static final long SEED=-2707487019955968212L;
+    static final String MAP="seed"+SEED;
+    Arena(File root){this(root,MAP,SEED);}
+    Arena(File root,String name,long seed){
+        super(new ed(root).a(name,false),name,new dx(seed,1,true));
+        if(s()!=seed)throw new IllegalStateException("Unexpected world seed: "+s());
         v=2;
         a(false,false);
     }
@@ -23,8 +27,8 @@ final class Arena extends rv {
         packet.a=event;packet.b=value;packet.c=x;packet.d=y;packet.e=z;
         Server.sendAll(packet,null);
     }
-    protected bf d(){return new ic(this,B.a(y),new Flat());}
-    protected void i(){a(new ps(0,64,0));}
+    protected bf d(){return s()==173096L?new ic(this,B.a(y),new Flat()):super.d();}
+    protected void i(){if(s()==173096L)a(new ps(0,64,0));else super.i();}
     class Flat implements bf {
         public boolean a(int x,int z){return true;}
         public vy b(int x,int z){

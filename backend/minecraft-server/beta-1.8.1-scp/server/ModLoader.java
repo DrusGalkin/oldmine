@@ -8,7 +8,10 @@ public final class ModLoader {
     public static void RegisterTileEntity(Class<? extends ij> type,String name){try{java.lang.reflect.Method method=ij.class.getDeclaredMethod("a",Class.class,String.class);method.setAccessible(true);method.invoke(null,type,name);}catch(Exception e){throw new IllegalStateException(e);}}
     public static void RegisterBlock(lr block,Class<? extends qi> type){try{type.getConstructor(int.class).newInstance(block.bA-256);}catch(Exception e){throw new IllegalStateException(e);}}
     public static void RegisterBlock(lr block){new qi(block.bA-256);}
-    public static int getUniqueEntityId(){return 3000;}
+    private static int nextEntity=3000;
+    public static int getUniqueEntityId(){return nextEntity++;}
+    public static void AddSmelting(int id,ul result){}
+    public static void AddShapelessRecipe(ul stack,Object... recipe){}
     public static void RegisterEntityID(Class<?> type,String name,int id){
         try {
             java.lang.reflect.Method register=um.class.getDeclaredMethod("a",Class.class,String.class,int.class);
