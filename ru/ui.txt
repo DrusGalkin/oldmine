@@ -18,7 +18,7 @@ Large chest=Большой сундук
 [ii aaa]
 Furnace=Печь
 [on]
-Item selection=Предметы
+Item selection=
 [lo]
 Controls=Управление
 [ho]

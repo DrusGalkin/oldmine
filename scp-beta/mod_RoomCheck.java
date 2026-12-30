@@ -599,7 +599,7 @@ public class mod_RoomCheck extends BaseMod {
             for(ul stack:(List<ul>)original){
                 boolean isSCP=false;
                 for(int id:mod_SCPBeta.catalog)if(stack.c==id)isSCP=true;
-                if(isSCP)removed++;else if(!SCPInventory.weapon(stack))vanilla.add(stack);
+                if(isSCP)removed++;else if(!SCPInventory.weapon(stack)&&!SCPInventory.ic2(stack.c))vanilla.add(stack);
             }
             SCPInventory.attach(gui);
             SCPInventory.attach(gui);
@@ -618,8 +618,10 @@ public class mod_RoomCheck extends BaseMod {
             int x=(gui.m-gui.b)/2,y=(gui.n-gui.c)/2;
             org.lwjgl.opengl.GL11.glClear(256);
             gui.a(0,0,0f);
-            if(sv.f[8800]!=null&&SCPInventory.weapon(new ul(8800,1,0))){
-                gui.a(x+85,y+9,0);
+            boolean hasWeapons=sv.f[8800]!=null&&SCPInventory.weapon(new ul(8800,1,0));
+            int scpY=y+(hasWeapons?71:44);
+            if(hasWeapons){
+                gui.a(x-11,y+44,0);
                 int total=sv.f[9044]==null?4:245;
                 if(items.a.size()!=total||items.b(0).a().c!=8800||items.b(3).a().c!=8803)throw new Error("Flan tab");
                 for(int slot=0;slot<total;slot++)if(((ul)items.a.get(slot)).c!=8800+slot)throw new Error("Flan order "+slot);
@@ -636,7 +638,36 @@ public class mod_RoomCheck extends BaseMod {
                 javax.imageio.ImageIO.write(pic,"png",new java.io.File("weapons.png"));
                 System.out.println("WEAPONS TAB PASS");
             }
-            gui.a(x+120,y+9,0);
+            gui.a(x-11,scpY+27,0);
+            Set<Integer> variants=new HashSet<Integer>();
+            for(ul stack:(List<ul>)items.a){
+                if(!SCPInventory.ic2(stack.c)||!variants.add(stack.c*16+stack.i()))throw new Error("IC2 duplicate or unrelated "+stack.c);
+                if("Без названия".equals(TMIUtils.itemDisplayName(stack)))throw new Error("Unnamed IC2 item "+stack.c);
+            }
+            for(int id=30130;id<=30256;id++)if(sv.f[id]!=null&&!variants.contains(id*16))throw new Error("IC2 missing "+id);
+            if(variants.size()!=191||!variants.contains(150*16+15)||!variants.contains(30184*16+10))throw new Error("IC2 variants");
+            glClear(GL_DEPTH_BUFFER_BIT);gui.a(0,0,0f);
+            {
+                int icWidth=org.lwjgl.opengl.Display.getWidth(),h=org.lwjgl.opengl.Display.getHeight();
+                java.nio.ByteBuffer icBuf=org.lwjgl.BufferUtils.createByteBuffer(icWidth*h*4);
+                glReadPixels(0,0,icWidth,h,6408,5121,icBuf);
+                java.awt.image.BufferedImage image=new java.awt.image.BufferedImage(icWidth,h,1);
+                icBuf.order(java.nio.ByteOrder.BIG_ENDIAN);
+                for(int i=0;i<icWidth*h;i++)image.setRGB(i%icWidth,h-1-i/icWidth,icBuf.getInt(i*4)>>>8);
+                javax.imageio.ImageIO.write(image,"png",new java.io.File("industrial.png"));
+            }
+            gui.a(x+12+18,y+23,0);
+            ul picked=mc.h.as.j();
+            if(picked==null||picked.c!=146||picked.i()!=1)throw new Error("IC2 pickup");
+            mc.h.as.b((ul)null);
+            ModLoader.setPrivateValue(on.class,gui,"g",1f);
+            items.a(1f);
+            glClear(GL_DEPTH_BUFFER_BIT);gui.a(0,0,0f);
+            gui.a(x-11,y+17,0);
+            gui.a(x-11,scpY+27,0);
+            if(items.b(62).a().c!=30130)throw new Error("IC2 scroll restore");
+            System.out.println("IC2 TAB PASS "+variants.size());
+            gui.a(x-11,scpY,0);
             int[] ids=mod_SCPBeta.catalog;
             if(items.a.size()!=ids.length)throw new Error("catalog size");
             for(int i=0;i<ids.length;i++)if(((ul)items.a.get(i)).c!=ids[i])throw new Error("catalog "+i);
@@ -678,14 +709,16 @@ public class mod_RoomCheck extends BaseMod {
             if(held==null || held.c!=ids[0])throw new Error("pickup");
             ModLoader.setPrivateValue(on.class,gui,"g",1f);
             items.a(1f);
-            gui.a(x+28,y+9,0);
+            gui.a(x-11,y+17,1);
+            if(mc.h.as.j()!=held||items.a.size()!=ids.length)throw new Error("right click tab");
+            gui.a(x-11,y+17,0);
             if(items.a!=original || mc.h.as.j()!=held)throw new Error("normal tab");
-            gui.a(x+120,y+9,0);
+            gui.a(x-11,scpY,0);
             int end=ids.length-1;
             if(items.b(end-(ids.length/8-7)*8).a().c!=ids[end] || mc.h.as.j()!=held)throw new Error("scroll restore");
             gui.a(mc,320,240);
             SCPInventory.attach(gui);
-            gui.a(320/2-88+20,240/2-104+8,0);
+            gui.a((gui.m-gui.b)/2-11,(gui.n-gui.c)/2+17,0);
             if(items.a!=original || !items.a.equals(vanilla))throw new Error("resize");
             System.out.println("TABS PASS "+ids.length+" items, pickup, switching, scroll and resize");
         }finally{mc.c=controller;mc.h=player;mc.f=level;}

@@ -122,7 +122,18 @@ public final class RecipeGuide {
         return true;
     }
     static boolean click(em gui,int x,int y,int button){
-        if(gui!=owner || book==null)return false;
+        if(gui!=owner || book==null){
+            // The side tabs are outside the container. Consume their clicks before
+            // Beta interprets the empty space as a request to drop the cursor stack.
+            if(gui instanceof on)for(Object entry:gui.o){
+                if(!(entry instanceof vj))continue;
+                vj tab=(vj)entry;
+                if(tab.g!=8274||!tab.i||x<tab.c||x>=tab.c+tab.a||y<tab.d||y>=tab.d+tab.b)continue;
+                if(button==0&&tab.c(gui.l,x,y))gui.l.B.a("random.click",1f,1f);
+                return true;
+            }
+            return false;
+        }
         if(button==1)book=history.poll();
         else if(button==0){
             int dx=x-gui.m/2,dy=y-gui.n/2;
