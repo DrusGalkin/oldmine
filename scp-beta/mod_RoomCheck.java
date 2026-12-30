@@ -757,9 +757,29 @@ public class mod_RoomCheck extends BaseMod {
         if(loot==0)throw new Error("empty ruins");
         System.out.println("RUINS PASS "+n+" plans, mobs, signs, chests, granite, "+found+" natural in "+tries+" candidates");
     }
+    static void industrial(CheckWorld w){
+        for(int id=120;id<=150;id++){
+            if(id==138)continue;
+            if(lr.m[id]==null)throw new Error("Missing IC2 block "+id);
+        }
+        int[] ores=new int[3];
+        for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)w.c(x,z);
+        for(int x=-32;x<32;x++)for(int z=-32;z<32;z++)for(int y=1;y<80;y++){
+            int id=w.a(x,y,z);
+            if(id>=147&&id<=149)ores[id-147]++;
+        }
+        for(int n:ores)if(n==0)throw new Error("IC2 ore generation "+Arrays.toString(ores));
+        w.b(0,110,0,146,0);
+        w.b(1,110,0,150,1);
+        if(!w.b(0,110,0).getClass().getName().equals("ic2.common.TileEntityGenerator")||
+           !w.b(1,110,0).getClass().getName().equals("ic2.common.TileEntityIronFurnace"))
+            throw new Error("IC2 machine registration");
+        System.out.println("IC2 PASS generator, iron furnace, uranium/tin/copper "+Arrays.toString(ores));
+    }
     public boolean OnTickInGUI(float partial,Minecraft mc,qr screen){
         if(screen==null)return true;
         try{
+            industrial(new CheckWorld(mc.c().a("Industrial"+System.currentTimeMillis(),true)));
             CheckWorld world=new CheckWorld(mc.c().a("Test"+System.currentTimeMillis(),true));
             ruins(new CheckWorld(mc.c().a("Ruins"+System.currentTimeMillis(),true)));
             Player player=new Player(world);

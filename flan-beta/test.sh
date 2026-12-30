@@ -18,6 +18,7 @@ sed '/CheckWorld world=new CheckWorld/i\            new mod_FlanCheck().OnTickIn
 cd ../scp-beta
 sed "s@^d=.*@d=$t@;s@:SCPBeta.jar\"@:SCPBeta.jar:$t/1.8.1/data/.minecraft/mods/FlanBeta.jar\"@;s@mod_SCPCheck.java mod_RoomCheck.java@mod_SCPCheck.java $t/mod_RoomCheck.java ../flan-beta/mod_FlanCheck.java@;s@mod_SCPCheck.class mod_RoomCheck@mod_SCPCheck.class mod_FlanCheck*.class mod_RoomCheck@" integration.sh > "$t/run.sh"
 timeout -k 4 55 bash "$t/run.sh"
-grep -E 'BOUNDS PASS|local PNG|SURVIVAL PASS|CATALOG PASS|FLAN |TABS PASS|Error|Exception' "$t/check.log" |tail -12
+grep -E 'IC2 PASS|BOUNDS PASS|local PNG|SURVIVAL PASS|CATALOG PASS|FLAN |TABS PASS|Error|Exception' "$t/check.log" |tail -12
+grep -q "IC2 PASS" "$t/check.log" || exit 1
 grep -q "CATALOG PASS" "$t/check.log" && grep -q "WEAPONS TAB PASS" "$t/check.log" && grep -q "FLAN PASS" "$t/check.log" && grep -q 'TABS PASS' "$t/check.log" || exit 1
 grep -q "BOUNDS PASS" "$t/check.log" && grep -q "FlanBeta local PNG: 2 icons, 1 armor layers" "$t/check.log" || exit 1

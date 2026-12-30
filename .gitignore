@@ -31,3 +31,5 @@ __pycache__/
 !/scp-beta/server-test.log
 
 !/1.8.1/data/.minecraft/mods/FlanBeta.jar
+!/1.8.1/data/.minecraft/config/IC2.cfg
+!/1.8.1/data/.minecraft/mods/industrialcraft-2-client_1.23.jar
