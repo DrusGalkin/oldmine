@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Jdk, [switch]$CreateDemo)
+param([Parameter(Mandatory)][string]$Jdk, [switch]$CreateDemo, [ValidateRange(1,5)][int]$DemoSlot = 5)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot 'local'
 $bin = Join-Path (Resolve-Path -LiteralPath $Jdk).Path 'bin'
@@ -12,9 +12,16 @@ foreach ($phase in 'write','read') {
     & "$bin/java.exe" -Xmx512m -cp "$check;$cp" WorldCheck $phase $check 41
     if ($LASTEXITCODE) { throw "WorldCheck $phase failed" }
 }
-& "$PSScriptRoot/build.ps1" -Jdk $Jdk
-$mod = "$root/realmite.jar"
-& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java"
+$build = & "$PSScriptRoot/build.ps1" -Jdk $Jdk -Stage
+$mod = "$build/realmite.jar"
+# The distributable module contains only OldMine code and the two generated armor layers.
+$expected = @('META-INF/MANIFEST.MF', 'Realmite.class', 'RealmiteAgent.class', 'RealmiteArt.class',
+              'armor/realmite_1.png', 'armor/realmite_2.png')
+$files = & "$bin/jar.exe" tf $mod | Where-Object { !$_.EndsWith('/') }
+if ($LASTEXITCODE -or (Compare-Object $expected $files -CaseSensitive)) {
+    throw 'Unexpected content in realmite.jar'
+}
+& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java" "$PSScriptRoot/test/GearCheck.java"
 if ($LASTEXITCODE) { throw 'RealmiteCheck compilation failed' }
 $params = @('-Xmx512m', "-javaagent:$mod", '-cp', "$check;$cp;$mod")
 & "$bin/java.exe" @params RealmiteCheck $check
@@ -22,10 +29,13 @@ if ($LASTEXITCODE) { throw 'RealmiteCheck failed' }
 foreach ($phase in 'write','read') {
     & "$bin/java.exe" @params WorldCheck $phase "$check/rpg" 100
     if ($LASTEXITCODE) { throw "Realmite $phase failed" }
+    & "$bin/java.exe" @params GearCheck $phase "$check/gear"
+    if ($LASTEXITCODE) { throw "GearCheck $phase failed" }
 }
-$demo = if ($CreateDemo) { "$root/realmite/.minecraft" } else { "$check/demo" }
+$demo = if ($CreateDemo) { "$build/demo" } else { "$check/demo" }
 foreach ($phase in 'create','read') {
-    & "$bin/java.exe" @params RealmiteDemo $demo $phase
-    if ($LASTEXITCODE) { throw "World5 $phase failed" }
+    & "$bin/java.exe" @params RealmiteDemo $demo $phase "World$DemoSlot"
+    if ($LASTEXITCODE) { throw "World$DemoSlot $phase failed" }
 }
 Write-Host "PASS $check"
+& "$PSScriptRoot/install-mod.ps1" -Build $build

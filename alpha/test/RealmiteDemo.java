@@ -5,7 +5,9 @@ import java.nio.file.Files;
 public final class RealmiteDemo {
     public static void main(String[] args) throws Exception {
         File saves = new File(args[0], "saves");
-        File slot = new File(saves, "World5");
+        String name = args[2];
+        if (!name.matches("World[1-5]")) throw new IllegalArgumentException(name);
+        File slot = new File(saves, name);
         boolean create = "create".equals(args[1]);
         if (ly.n[Realmite.ORE] == null) throw new AssertionError("Realmite required");
         if (create) {
@@ -31,15 +33,19 @@ public final class RealmiteDemo {
             world.a(x + 1, world.p, z + 2, 58);
             for (int i = -1; i <= 1; i++) world.a(x + i, world.p, z - 2, Realmite.ORE);
             fe chest = (fe) world.b(x, world.p, z + 2);
-            int[] ids = {257, 263, 280, Realmite.ORE, Realmite.INGOT, Realmite.SWORD};
-            int[] counts = {1, 8, 8, 8, 2, 1};
+            int[] ids = {257, 263, 280, Realmite.ORE, Realmite.INGOT};
+            int[] counts = {1, 8, 9, 8, 35};
             for (int i = 0; i < ids.length; i++) chest.a(i, new ev(ids[i], counts[i]));
+            int[] gear = {Realmite.SWORD, Realmite.PICKAXE, Realmite.AXE, Realmite.SHOVEL, Realmite.HOE,
+                    Realmite.HELMET, Realmite.CHESTPLATE, Realmite.LEGGINGS, Realmite.BOOTS};
+            for (int i = 0; i < gear.length; i++) chest.a(9 + i, new ev(gear[i], 1));
             world.a(true, null);
         }
         fe chest = (fe) world.b(x, world.p, z + 2);
-        if (world.a(x, world.p, z - 2) != Realmite.ORE || chest.c(5).c != Realmite.SWORD ||
+        if (world.a(x, world.p, z - 2) != Realmite.ORE || chest.c(9).c != Realmite.SWORD ||
+                chest.c(17).c != Realmite.BOOTS || chest.c(4).a != 35 || chest.c(2).a != 9 ||
                 world.a(x - 1, world.p, z + 2) != 61 || world.a(x + 1, world.p, z + 2) != 58)
             throw new AssertionError("Workshop not loaded");
-        System.out.printf("World5 %s OK. Chest at %d %d %d%n", args[1], x, world.p, z + 2);
+        System.out.printf("%s %s OK. Chest at %d %d %d%n", name, args[1], x, world.p, z + 2);
     }
 }

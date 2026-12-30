@@ -9,7 +9,7 @@ import org.objectweb.asm.tree.*;
 
 /** In-memory hooks for the pinned client. The original signed JAR stays untouched. */
 public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
-    private static final Set<String> TARGETS = new HashSet<>(Arrays.asList("ly", "dw", "ke", "nv", "bs", "y", "ey"));
+    private static final Set<String> TARGETS = new HashSet<>(Arrays.asList("ly", "dw", "ke", "nv", "bs", "y", "ey", "bu"));
 
     public static void premain(String args, Instrumentation inst) {
         inst.addTransformer(new RealmiteAgent());
@@ -51,6 +51,11 @@ public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
                 } else if (key.equals("nv.b(II)Lga;") && op == ARETURN) {
                     code.insertBefore(insn, new InsnNode(DUP));
                     code.insertBefore(insn, hook("generate", "(Lga;)V"));
+                } else if (key.equals("bu.<clinit>()V") && op == PUTSTATIC &&
+                        ((FieldInsnNode) insn).name.equals("i") && ((FieldInsnNode) insn).desc.equals("[Ljava/lang/String;")) {
+                    // Keep the five original armor prefixes in their original order.
+                    code.insertBefore(insn, new MethodInsnNode(INVOKESTATIC, "RealmiteArt", "armorNames",
+                        "([Ljava/lang/String;)[Ljava/lang/String;"));
                 } else if (name.equals("ey") && op == INVOKEVIRTUAL) {
                     MethodInsnNode call = (MethodInsnNode) insn;
                     if (!call.owner.equals("java/lang/Class") || !call.name.equals("getResourceAsStream")) continue;

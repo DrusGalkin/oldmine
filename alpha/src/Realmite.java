@@ -4,20 +4,45 @@ import java.util.Random;
 public final class Realmite {
     // a1.1.0 reads signed block bytes. 228 from the 1.4.7 config is not usable.
     public static final int ORE = 100, INGOT = 5169, SWORD = 5077;
+    public static final int AXE = 5074, PICKAXE = 5075, SHOVEL = 5076, HOE = 5600;
+    public static final int HELMET = 5037, CHESTPLATE = 5038, LEGGINGS = 5039, BOOTS = 5040;
     public static final int ROCK_TILE = 222, BAR_TILE = 224, BLADE_TILE = 225;
+    public static final int PICK_TILE = 226, AXE_TILE = 227, SHOVEL_TILE = 228, HOE_TILE = 229;
+    public static final int HELMET_TILE = 230, CHEST_TILE = 231, LEGS_TILE = 232, BOOTS_TILE = 233;
+    public static final int ARMOR_TEXTURE = 5;
+    private static final int IRON_TIER = 2;
 
     public static void register() {
-        if (ly.n[ORE] != null || di.c[ORE] != null || di.c[INGOT] != null || di.c[SWORD] != null)
-            throw new IllegalStateException("Realmite registry collision");
+        if (ly.n[ORE] != null) throw new IllegalStateException("Occupied block " + ORE);
+        for (int id : new int[] {ORE, INGOT, SWORD, PICKAXE, AXE, SHOVEL, HOE, HELMET, CHESTPLATE, LEGGINGS, BOOTS}) {
+            if (di.c[id] != null) throw new IllegalStateException("Occupied item " + id);
+        }
         new gw(ORE, ROCK_TILE).c(3.5F).b(5F).a(ly.i);
         new av(ORE - 256);
         new di(INGOT - 256).a(BAR_TILE);
-        new iu(SWORD - 256, 2).a(BLADE_TILE);
-        System.out.println("[Realmite] ore, ingot and sword registered");
+        new iu(SWORD - 256, IRON_TIER).a(BLADE_TILE);
+        new y(PICKAXE - 256, IRON_TIER).a(PICK_TILE);
+        new ks(AXE - 256, IRON_TIER).a(AXE_TILE);
+        new mr(SHOVEL - 256, IRON_TIER).a(SHOVEL_TILE);
+        new fu(HOE - 256, IRON_TIER).a(HOE_TILE);
+        new mq(HELMET - 256, IRON_TIER, ARMOR_TEXTURE, 0).a(HELMET_TILE);
+        new mq(CHESTPLATE - 256, IRON_TIER, ARMOR_TEXTURE, 1).a(CHEST_TILE);
+        new mq(LEGGINGS - 256, IRON_TIER, ARMOR_TEXTURE, 2).a(LEGS_TILE);
+        new mq(BOOTS - 256, IRON_TIER, ARMOR_TEXTURE, 3).a(BOOTS_TILE);
+        System.out.println("[Realmite] ore, ingot, five tools and four armor pieces registered");
     }
 
     public static void recipes(dw recipes) {
-        recipes.a(new ev(di.c[SWORD]), "R", "R", "S", 'R', di.c[INGOT], 'S', di.B);
+        di bar = di.c[INGOT];
+        recipes.a(new ev(di.c[SWORD]), "R", "R", "S", 'R', bar, 'S', di.B);
+        recipes.a(new ev(di.c[PICKAXE]), "RRR", " S ", " S ", 'R', bar, 'S', di.B);
+        recipes.a(new ev(di.c[AXE]), "RR", "RS", " S", 'R', bar, 'S', di.B);
+        recipes.a(new ev(di.c[SHOVEL]), "R", "S", "S", 'R', bar, 'S', di.B);
+        recipes.a(new ev(di.c[HOE]), "RR", " S", " S", 'R', bar, 'S', di.B);
+        recipes.a(new ev(di.c[HELMET]), "RRR", "R R", 'R', bar);
+        recipes.a(new ev(di.c[CHESTPLATE]), "R R", "RRR", "RRR", 'R', bar);
+        recipes.a(new ev(di.c[LEGGINGS]), "RRR", "R R", "R R", 'R', bar);
+        recipes.a(new ev(di.c[BOOTS]), "R R", "R R", 'R', bar);
     }
 
     public static int smelt(int id) {
