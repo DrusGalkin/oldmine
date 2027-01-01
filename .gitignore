@@ -1,13 +1,1 @@
-.idea
-tmp
-*.exe
-node_modules
-dist-electron
-.vscode
-.env
-.env.*
-!.env.example
-frontend/dist/
-frontend/preview.png
-
-/backend/minecraft-server/plugins/OldmineAuth/
+/local/
