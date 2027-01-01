@@ -24,8 +24,39 @@ public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
         return new MethodInsnNode(INVOKESTATIC, "Realmite", name, descriptor);
     }
 
+    private static byte[] skinHooks(byte[] input) {
+        ClassNode node = new ClassNode();
+        new ClassReader(input).accept(node, 0);
+        for (Object method : node.methods) {
+            MethodNode m = (MethodNode)method;
+            if (node.name.equals("kz") && m.name.equals("run") && m.desc.equals("()V")) {
+                // Keep the original asynchronous thread and the vanilla skin processor.
+                m.instructions.clear();
+                m.tryCatchBlocks.clear();
+                if (m.localVariables != null) m.localVariables.clear();
+                m.visitVarInsn(ALOAD, 0);
+                m.visitFieldInsn(GETFIELD, "kz", "c", "Lcc;");
+                m.visitVarInsn(ALOAD, 0);
+                m.visitFieldInsn(GETFIELD, "kz", "a", "Ljava/lang/String;");
+                m.visitVarInsn(ALOAD, 0);
+                m.visitFieldInsn(GETFIELD, "kz", "b", "Lhb;");
+                m.visitMethodInsn(INVOKESTATIC, "OldmineSkins", "load", "(Lcc;Ljava/lang/String;Lhb;)V");
+                m.visitInsn(RETURN);
+            } else {
+                for (AbstractInsnNode n : m.instructions.toArray())
+                    if (n instanceof LdcInsnNode && "http://www.minecraft.net/skin/".equals(((LdcInsnNode)n).cst))
+                        ((LdcInsnNode)n).cst = OldmineSkins.PREFIX;
+            }
+        }
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        node.accept(writer);
+        return writer.toByteArray();
+    }
+
     @Override public byte[] transform(ClassLoader loader, String name, Class<?> previous,
                                      ProtectionDomain domain, byte[] input) {
+        if ("bi".equals(name) || "ns".equals(name) || "kz".equals(name))
+            return skinHooks(input);
         boolean translate = LanguageHooks.TARGETS.contains(name);
         if (translate) input = LanguageHooks.apply(name, input);
         if (vanilla || !TARGETS.contains(name)) return translate ? input : null;

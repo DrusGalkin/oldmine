@@ -4,12 +4,24 @@ cd -- "$(dirname -- "$0")"
 base=$PWD
 root="$base/local"
 profile=auto
-case "${1:-}" in
-    --vanilla) profile=vanilla ;;
-    --realmite) profile=realmite ;;
-    '') ;;
-    *) echo "Usage: ./client.sh [--realmite|--vanilla]" >&2; exit 2 ;;
-esac
+username=${OLDMINE_USERNAME:-}
+if [[ -z $username && -f $root/username.txt ]]; then
+    username=$(tr -d '\r\n' < "$root/username.txt")
+fi
+username=${username:-AlphaTest}
+while (($#)); do
+    case "$1" in
+        --vanilla) profile=vanilla ;;
+        --realmite) profile=realmite ;;
+        --username) username=${2:-}; if (($# > 1)); then shift; fi ;;
+        *) echo "Usage: ./client.sh [--realmite|--vanilla] [--username NAME]" >&2; exit 2 ;;
+    esac
+    shift
+done
+if [[ ! $username =~ ^[A-Za-z0-9_]{3,16}$ ]]; then
+    echo "Expected a nickname of 3-16 letters (A-Z, a-z), digits or underscores." >&2
+    exit 2
+fi
 jdk=${OLDMINE_JAVA_HOME:-${JAVA_HOME:-}}
 if [[ -z "$jdk" && -x "$HOME/.local/opt/oldmine-java8/bin/java" ]]; then
     jdk="$HOME/.local/opt/oldmine-java8"
@@ -54,5 +66,5 @@ export XMODIFIERS=@im=none
 exec java "${extra[@]}" -Xss16m -Djava.util.Arrays.useLegacyMergeSort=true -Xms128m -Xmx768m -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=1 \
     "-Djava.library.path=$root/natives/linux" "-Duser.home=$instance" \
     "-Dminecraft.applet.TargetDirectory=$game" -cp "$cp" \
-    net.minecraft.launchwrapper.Launch AlphaTest 0 --gameDir "$game" --assetsDir "$game/resources" \
+    net.minecraft.launchwrapper.Launch "$username" 0 --gameDir "$game" --assetsDir "$game/resources" \
     >"$instance/stdout.log" 2>"$instance/stderr.log"

@@ -1,6 +1,12 @@
-param([Parameter(Mandatory)][string]$Jdk, [switch]$Realmite, [switch]$AutoProfile)
+param([Parameter(Mandatory)][string]$Jdk, [switch]$Realmite, [switch]$AutoProfile, [string]$Username)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot 'local'
+if (!$Username) { $Username = $env:OLDMINE_USERNAME }
+if (!$Username -and (Test-Path -LiteralPath "$root/username.txt")) {
+    $Username = (Get-Content -Raw -LiteralPath "$root/username.txt") -replace '[\r\n]', ''
+}
+if (!$Username) { $Username = 'AlphaTest' }
+if ($Username -cnotmatch '\A[A-Za-z0-9_]{3,16}\z') { throw 'Invalid OldMine username' }
 $instanceName = if ($Realmite -or $AutoProfile) { 'realmite' } else { 'vanilla' }
 $donor = "$root/DivineRPG.jar"
 if ($AutoProfile -and (Test-Path -LiteralPath $donor)) { $instanceName = 'divine' }
@@ -20,7 +26,7 @@ New-Item -ItemType Directory -Force -Path "$game/resources" | Out-Null
 $options = @('-Xss16m', '-Djava.util.Arrays.useLegacyMergeSort=true', '-Xms128m', '-Xmx768m', '-Dhttp.proxyHost=127.0.0.1', '-Dhttp.proxyPort=1',
     "-Djava.library.path=`"$root/natives`"", "-Duser.home=`"$instance`"",
     "-Dminecraft.applet.TargetDirectory=`"$game`"", '-cp', "`"$cp`"",
-    'net.minecraft.launchwrapper.Launch', 'AlphaTest', '0',
+    'net.minecraft.launchwrapper.Launch', $Username, '0',
     '--gameDir', "`"$game`"", '--assetsDir', "`"$game/resources`"")
 $options = @("-javaagent:`"$mod`"=$instanceName") + $options
 if ($instanceName -eq 'divine') { $options = @("-Doldmine.divine=`"$donor`"") + $options }

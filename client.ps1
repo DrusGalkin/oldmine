@@ -1,4 +1,4 @@
-param([switch]$Realmite, [switch]$Vanilla, [string]$Jdk)
+param([switch]$Realmite, [switch]$Vanilla, [string]$Jdk, [string]$Username)
 $autoProfile = !$Vanilla -and !$Realmite
 $ErrorActionPreference = 'Stop'
 if (!$Jdk) { $Jdk = $env:OLDMINE_JAVA_HOME }
@@ -26,4 +26,4 @@ if (!(Test-Path -LiteralPath "$Jdk/bin/javac.exe")) {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 & "$PSScriptRoot/prepare.ps1"
 & "$PSScriptRoot/build.ps1" -Jdk $Jdk
-& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite -AutoProfile:$autoProfile
+& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite -AutoProfile:$autoProfile -Username $Username
