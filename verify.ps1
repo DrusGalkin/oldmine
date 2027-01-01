@@ -22,7 +22,7 @@ $files = & "$bin/jar.exe" tf $mod | Where-Object { !$_.EndsWith('/') }
 if ($LASTEXITCODE -or (Compare-Object $expected $files -CaseSensitive)) {
     throw 'Unexpected content in realmite.jar'
 }
-& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java" "$PSScriptRoot/test/GearCheck.java" "$PSScriptRoot/test/TutorialCheck.java"
+& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java" "$PSScriptRoot/test/GearCheck.java" "$PSScriptRoot/test/TutorialCheck.java" "$PSScriptRoot/test/WeaponCheck.java"
 if ($LASTEXITCODE) { throw 'RealmiteCheck compilation failed' }
 $params = @('-Xmx512m', "-javaagent:$mod", '-cp', "$check;$cp;$mod")
 & "$bin/java.exe" @params RealmiteCheck $check
@@ -42,5 +42,9 @@ $tutorialArgs = @('-Xss16m') + $params
 if (Test-Path -LiteralPath "$root/DivineRPG.jar") { $tutorialArgs += "-Doldmine.divine=$root/DivineRPG.jar" }
 & "$bin/java.exe" @tutorialArgs TutorialCheck "$check/tutorial"
 if ($LASTEXITCODE) { throw "TutorialCheck failed" }
+if (Test-Path -LiteralPath "$root/DivineRPG.jar") {
+    & "$bin/java.exe" @tutorialArgs WeaponCheck "$check/weapons" "$PSScriptRoot/test/weapons.txt"
+    if ($LASTEXITCODE) { throw 'WeaponCheck failed' }
+}
 Write-Host "PASS $check"
 & "$PSScriptRoot/install-mod.ps1" -Build $build

@@ -1,0 +1,190 @@
+Ключ	Название	Исходный класс	Поведение Alpha	Урон по цели	Износ за применение
+Realmite.SWORD	Меч из реалмита (местный рецепт)	Alpha	Ближний бой	8	1
+amthrimisDisk	Диск амтримиса (экспонат)	ItemAmthirmisDisk	Экспонат	—	0
+arksianeDisk	Диск арксиана (экспонат)	ItemArksianeDisk	Экспонат	—	0
+azuriteSlicer	Резак азурита (экспонат)	ItemAzuriteSlicer	Экспонат	—	0
+azuriteBlitz	Блиц азурита (экспонат)	ItemBlitzAzurite	Экспонат	—	0
+denseBlitz	Блиц авгита (экспонат)	ItemBlitzDense	Экспонат	—	0
+energyBlitz	Блиц увита (экспонат)	ItemBlitzEnergy	Экспонат	—	0
+goldFury	Золотая ярость (экспонат)	ItemBlitzFury	Экспонат	—	0
+mythrilBlitz	Блиц мифрила (экспонат)	ItemBlitzMythril	Экспонат	—	0
+ultimaBlitz	Блиц Ультимы (экспонат)	ItemBlitzUltima	Экспонат	—	0
+serenityBlitz	Блиц дравита (экспонат)	ItemBlizSerenity	Экспонат	—	0
+bluefirebow	Лук синего пламени	ItemBlueBow	Обычный лук	4	0
+bowheadAnchor	Китовый якорь (экспонат)	ItemBowAncher	Экспонат	—	0
+azuriteBow	Лук азурита	ItemBowAzurite	Обычный лук	4	0
+bowheadCannon	Китовая пушка (экспонат)	ItemBowCannon	Экспонат	—	0
+denseBow	Лук авгита	ItemBowDense	Обычный лук	4	0
+energyBow	Лук увита	ItemBowEnergy	Обычный лук	4	0
+mythrilBow	Лук мифрила	ItemBowMythril	Обычный лук	4	0
+serenityBow	Лук дравита	ItemBowSerenity	Обычный лук	4	0
+twilightBow	Сумеречный лук	ItemBowTwilight	Обычный лук	4	0
+ultimaBow	Лук Ультимы	ItemBowUltima	Обычный лук	4	0
+captiansSparkler	Искра капитана (экспонат)	ItemCaptiansSparkeler	Экспонат	—	0
+cermileDisk	Диск цермила (экспонат)	ItemCermileDisk	Экспонат	—	0
+clawAnchor	Якорь-клешня (экспонат)	ItemClawAnchor	Экспонат	—	0
+corruptCannon	Пушка порчи (экспонат)	ItemCorruptCannon	Экспонат	—	0
+crabClawCannon	Пушка крабьей клешни (экспонат)	ItemCrabCannon	Экспонат	—	0
+darvenDisk	Диск дарвена (экспонат)	ItemDarvenDisk	Экспонат	—	0
+denseSlicer	Резак авгита (экспонат)	ItemDenseSlicer	Экспонат	—	0
+enderBow	Лук Края	ItemEnderBow	Обычный лук	4	0
+energyCrystalSlicer	Резак увита (экспонат)	ItemEnergySlicer	Экспонат	—	0
+evernight	Вечная ночь (экспонат)	ItemEvernight	Экспонат	—	0
+fireThrower	Огнемёт (экспонат)	ItemFireThrower	Экспонат	—	0
+firefly	Светлячок (экспонат)	ItemFirefly	Экспонат	—	0
+fractiteCannon	Фрактитовая пушка (экспонат)	ItemFractiteCannon	Экспонат	—	0
+frostCannon	Морозная пушка (экспонат)	ItemFrostCannon	Экспонат	—	0
+frostClawCannon	Пушка ледяного когтя (экспонат)	ItemFrostClawCannon	Экспонат	—	0
+ghastCannon	Пушка гаста (экспонат)	ItemGhastCannon	Экспонат	—	0
+grenade	Граната (экспонат)	ItemGrenade	Экспонат	—	0
+grenadeLauncher	Гранатомёт (экспонат)	ItemGrenadeLauncher	Экспонат	—	0
+heliosisDisk	Диск гелиозиса (экспонат)	ItemHeliosisDisk	Экспонат	—	0
+iceThrower	Льдомёт (экспонат)	ItemIceThrower	Экспонат	—	0
+icicleBow	Лук сосулек	ItemIcicleBow	Обычный лук	4	0
+infernoBow	Адский лук	ItemInfernoBow	Обычный лук	4	0
+karosDisk	Диск Кароса (экспонат)	ItemKarosDisk	Экспонат	—	0
+mailStrom	Водоворот (экспонат)	ItemMailStrom	Экспонат	—	0
+meriksMissile	Ракета Мерика (экспонат)	ItemMeriksMissile	Экспонат	—	0
+mythrilSlicer	Резак мифрила (экспонат)	ItemMythilSlicer	Экспонат	—	0
+pardimalDisk	Диск пардимала (экспонат)	ItemPardimalDisk	Экспонат	—	0
+azuritePhaser	Фазер азурита (экспонат)	ItemPhasersAzurite	Экспонат	—	0
+densePhaser	Фазер авгита (экспонат)	ItemPhasersDense	Экспонат	—	0
+energyPhaser	Фазер увита (экспонат)	ItemPhasersEnergy	Экспонат	—	0
+mythrilPhaser	Фазер мифрила (экспонат)	ItemPhasersMythril	Экспонат	—	0
+serenityPhaser	Фазер дравита (экспонат)	ItemPhasersSerenity	Экспонат	—	0
+ultimaPhaser	Фазер Ультимы (экспонат)	ItemPhasersUltima	Экспонат	—	0
+poisonBow	Ядовитый лук	ItemPoisonBow	Обычный лук	4	0
+quadroticDisk	Диск квадротика (экспонат)	ItemQuadroticDisk	Экспонат	—	0
+scythe	Коса (экспонат)	ItemScythe	Экспонат	—	0
+seranadeDeath	Серенада смерти (экспонат)	ItemSeranadeDeath	Экспонат	—	0
+serenadeHealth	Серенада здоровья (экспонат)	ItemSeranadeHealth	Экспонат	—	0
+serenadeStriker	Удар серенады (экспонат)	ItemSerande	Экспонат	—	0
+serenadeOfIce	Серенада льда (экспонат)	ItemSerenadeOfIce	Экспонат	—	0
+serenitySlicer	Резак дравита (экспонат)	ItemSerenitySlicer	Экспонат	—	0
+shadowBow	Лук теней	ItemShadowBow	Обычный лук	4	0
+sharkAnchor	Акулий якорь (экспонат)	ItemSharkAnchor	Экспонат	—	0
+shuriken	Сюрикен (экспонат)	ItemShuriken	Экспонат	—	0
+snowFlakeShuriken	Сюрикен-снежинка (экспонат)	ItemSnowFlakeShuriken	Экспонат	—	0
+snowStormBow	Лук метели	ItemSnowStormBow	Обычный лук	4	0
+soundOfMusic	Звуки музыки (экспонат)	ItemSoundMusic	Экспонат	—	0
+soundOfCarols	Звон колядок (экспонат)	ItemSoundOfCarols	Экспонат	—	0
+staffOfStarlight	Посох звёздного света (экспонат)	ItemStaffOfStarlight	Экспонат	—	0
+starfall	Звездопад (экспонат)	ItemStarfall	Экспонат	—	0
+teakerDisk	Диск тикера (экспонат)	ItemTeakerDisk	Экспонат	—	0
+ultimaSlicer	Резак Ультимы (экспонат)	ItemUltimaSlicer	Экспонат	—	0
+vialStorm	Буря склянок (экспонат)	ItemVailStorm	Экспонат	—	0
+teakerBow	Лук тикера	ItemVetheanBow	Обычный лук	4	0
+amthrimisBow	Лук амтримиса	ItemVetheanBow	Обычный лук	4	0
+darvenBow	Лук дарвена	ItemVetheanBow	Обычный лук	4	0
+cermileBow	Лук цермила	ItemVetheanBow	Обычный лук	4	0
+pardimalBow	Лук пардимала	ItemVetheanBow	Обычный лук	4	0
+quadroticBow	Лук квадротика	ItemVetheanBow	Обычный лук	4	0
+karosBow	Лук Кароса	ItemVetheanBow	Обычный лук	4	0
+heliosisBow	Лук гелиозиса	ItemVetheanBow	Обычный лук	4	0
+arksianeBow	Лук арксиана	ItemVetheanBow	Обычный лук	4	0
+everfight	Вечная битва (экспонат)	ItemVetheanBow	Экспонат	—	0
+teakerCannon	Пушка тикера (экспонат)	ItemVetheanCannon	Экспонат	—	0
+amthrimisCannon	Пушка амтримиса (экспонат)	ItemVetheanCannon	Экспонат	—	0
+darvenCannon	Пушка дарвена (экспонат)	ItemVetheanCannon	Экспонат	—	0
+cermileCannon	Пушка цермила (экспонат)	ItemVetheanCannon	Экспонат	—	0
+pardimalCannon	Пушка пардимала (экспонат)	ItemVetheanCannon	Экспонат	—	0
+quadroticCannon	Пушка квадротика (экспонат)	ItemVetheanCannon	Экспонат	—	0
+karosCannonItem	Пушка Кароса (экспонат)	ItemVetheanCannon	Экспонат	—	0
+heliosisCannon	Пушка гелиозиса (экспонат)	ItemVetheanCannon	Экспонат	—	0
+arksianeCannon	Пушка арксиана (экспонат)	ItemVetheanCannon	Экспонат	—	0
+eversight	Вечное зрение (экспонат)	ItemVetheanEversight	Экспонат	—	0
+teakerStaff	Посох тикера (экспонат)	ItemVetheanStaff	Экспонат	—	0
+amthrimisStaff	Посох амтримиса (экспонат)	ItemVetheanStaff	Экспонат	—	0
+darvenStaff	Посох дарвена (экспонат)	ItemVetheanStaff	Экспонат	—	0
+cermileStaff	Посох цермила (экспонат)	ItemVetheanStaff	Экспонат	—	0
+pardimalStaff	Посох пардимала (экспонат)	ItemVetheanStaff	Экспонат	—	0
+quadroticStaff	Посох квадротика (экспонат)	ItemVetheanStaff	Экспонат	—	0
+karosStaff	Посох Кароса (экспонат)	ItemVetheanStaff	Экспонат	—	0
+heliosisStaff	Посох гелиозиса (экспонат)	ItemVetheanStaff	Экспонат	—	0
+arksianeStaff	Посох арксиана (экспонат)	ItemVetheanStaff	Экспонат	—	0
+arcaniumSaber	Сабля из арканиума	ItemArcaniumSaber	Ближний бой	10	1
+daggerOfBlood	Кинжал крови	ItemBloodDagger	Ближний бой	10	1
+corruptedMaul	Молот порчи	ItemCorruptedMaul	Ближний бой	10	1
+crystalSword	Меч из кристалла	ItemCrystalSword	Ближний бой	10	1
+dalmorSaber	Сабля Далмора	ItemDalmorSaber	Ближний бой	10	1
+deathBringer	Вестник смерти	ItemDeathBringer	Ближний бой	10	1
+divinesword	Божественный меч	ItemDivineSword	Ближний бой	10	1
+donatorsword	Меч дарителя	ItemDonatorSword	Ближний бой	10	1
+dualClaw	Двойной коготь	ItemDualClaw	Ближний бой	10	1
+enderScepter	Скипетр Края	ItemEnderScepter	Ближний бой	10	1
+enderSwordYellow	Меч Края жёлтый	ItemEnderSword	Ближний бой	10	1
+enderSwordRed	Меч Края красный	ItemEnderSword	Ближний бой	10	1
+enderSwordGreen	Меч Края зелёный	ItemEnderSword	Ближний бой	10	1
+enderSwordDark	Меч Края тёмный	ItemEnderSword	Ближний бой	10	1
+enderSwordBlue	Меч Края синий	ItemEnderSword	Ближний бой	10	1
+enderSword	Меч Края	ItemEnderSword	Ближний бой	10	1
+enderice	Лёд Края	ItemEnderice	Ближний бой	10	1
+flamingFury	Пылающая ярость	ItemFlamingFury	Ближний бой	10	1
+frostSword	Морозный меч	ItemFrostSword	Ближний бой	10	1
+frozenMaul	Замёрзший молот	ItemFrozenMaul	Ближний бой	10	1
+furyMaul	Молот ярости	ItemFuryMaul	Ближний бой	10	1
+gemRack	Подставка для самоцветов	ItemGemRack	Ближний бой	10	1
+glacierSword	Меч ледника	ItemGlacierSword	Ближний бой	10	1
+gognisahr	Гогнисахр	ItemGognisahr	Ближний бой	10	1
+hamreicher	Хамрейхер	ItemHaimreicher	Ближний бой	10	1
+icicleBane	Проклятие сосулек	ItemIceicleBane	Ближний бой	10	1
+icineSword	Ледяной меч	ItemIceineSword	Ближний бой	10	1
+infernoSword	Адский меч	ItemInfernoSword	Ближний бой	10	1
+liviciaSword	Меч Ливиции	ItemLiviciaSword	Ближний бой	10	1
+moltenSword	Расплавленный меч	ItemMoltenSword	Ближний бой	10	1
+frossivence	Фроссивенс	ItemNamkormira	Ближний бой	10	1
+namkormira	Намкормира	ItemNamkormira	Ближний бой	10	1
+oceanKnife	Океанский нож	ItemOceanKnife	Ближний бой	10	1
+poisonSaber	Ядовитая сабля	ItemPoisonSaber	Ближний бой	10	1
+realmiteSword	Меч из реалмита	ItemRealmiteSword	Ближний бой	10	1
+reflector	Отражатель	ItemReflector	Ближний бой	10	1
+rupeeSword	Рупиевый меч	ItemRupeeSword	Ближний бой	10	1
+sandSlash	Песчаный удар	ItemSandSlash	Ближний бой	10	1
+shadowSword	Меч теней	ItemShadowSword	Ближний бой	10	1
+sharkSword	Акулий меч	ItemSharkSword	Ближний бой	10	1
+slimeSword	Меч слизи	ItemSlimeSword	Ближний бой	10	1
+snowSlash	Снежный удар	ItemSnowSlash	Ближний бой	10	1
+stormSword	Грозовой меч	ItemStormSword	Ближний бой	10	1
+azuriteBlade	Клинок азурита	ItemSwordAzurite	Ближний бой	10	1
+denseBlade	Клинок авгита	ItemSwordDense	Ближний бой	10	1
+energyBlade	Клинок увита	ItemSwordEnergy	Ближний бой	10	1
+frostKingSword	Меч Короля мороза	ItemSwordIceika	Ближний бой	10	1
+mythrilBlade	Клинок мифрила	ItemSwordMythril	Ближний бой	10	1
+serenityBlade	Клинок дравита	ItemSwordSerenity	Ближний бой	10	1
+ultimaBlade	Клинок Ультимы	ItemSwordUltima	Ближний бой	10	1
+arlemiteStabber	Арлемитовый кинжал	ItemSwordXolovon	Ближний бой	10	1
+bedrockMaul	Бедроковый молот	ItemSwordXolovon	Ближний бой	10	1
+bedrockSword	Меч из бедрока	ItemSwordXolovon	Ближний бой	10	1
+blazingCrystalleSword	Пылающий кристальный меч	ItemSwordXolovon	Ближний бой	10	1
+aquaton	Акватон	ItemSwordXolovon	Ближний бой	10	1
+aquaticTrident	Водный трезубец	ItemSwordXolovon	Ближний бой	10	1
+teakerClaw	Коготь тикера	ItemVetheanClaw	Ближний бой	10	1
+amthrimisClaw	Коготь амтримиса	ItemVetheanClaw	Ближний бой	10	1
+darvenClaw	Коготь дарвена	ItemVetheanClaw	Ближний бой	10	1
+cermileClaw	Коготь цермила	ItemVetheanClaw	Ближний бой	10	1
+pardimalClaw	Коготь пардимала	ItemVetheanClaw	Ближний бой	10	1
+quadroticClaw	Коготь квадротика	ItemVetheanClaw	Ближний бой	10	1
+karosClaw	Коготь Кароса	ItemVetheanClaw	Ближний бой	10	1
+heliosisClaw	Коготь гелиозиса	ItemVetheanClaw	Ближний бой	10	1
+arksianeClaw	Коготь арксиана	ItemVetheanClaw	Ближний бой	10	1
+everbright	Вечное сияние	ItemVetheanClaw	Ближний бой	10	1
+teakerHammer	Молот тикера	ItemVetheanHammerSword	Ближний бой	10	1
+amthrimisHammer	Молот амтримиса	ItemVetheanHammerSword	Ближний бой	10	1
+darvenHammer	Молот дарвена	ItemVetheanHammerSword	Ближний бой	10	1
+cermileHammer	Молот цермила	ItemVetheanHammerSword	Ближний бой	10	1
+pardimalHammer	Молот пардимала	ItemVetheanHammerSword	Ближний бой	10	1
+quadroticHammer	Молот квадротика	ItemVetheanHammerSword	Ближний бой	10	1
+karosHammer	Молот Кароса	ItemVetheanHammerSword	Ближний бой	10	1
+heliosisHammer	Молот гелиозиса	ItemVetheanHammerSword	Ближний бой	10	1
+arksianeHammer	Молот арксиана	ItemVetheanHammerSword	Ближний бой	10	1
+teakerSword	Меч тикера	ItemVetheanHammerSword	Ближний бой	10	1
+amthrimisSword	Меч амтримиса	ItemVetheanHammerSword	Ближний бой	10	1
+darvenSword	Меч дарвена	ItemVetheanHammerSword	Ближний бой	10	1
+cermileSword	Меч цермила	ItemVetheanHammerSword	Ближний бой	10	1
+pardimalSword	Меч пардимала	ItemVetheanHammerSword	Ближний бой	10	1
+quadroticSword	Меч квадротика	ItemVetheanHammerSword	Ближний бой	10	1
+karosSword	Меч Кароса	ItemVetheanHammerSword	Ближний бой	10	1
+heliosisSword	Меч гелиозиса	ItemVetheanHammerSword	Ближний бой	10	1
+arksianeSword	Меч арксиана	ItemVetheanHammerSword	Ближний бой	10	1
+everlight	Вечный свет	ItemVetheanHammerSword	Ближний бой	10	1
+wraithbane	Гроза призраков	ItemWraithbane	Ближний бой	10	1
