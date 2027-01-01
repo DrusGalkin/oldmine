@@ -9,9 +9,14 @@ import org.objectweb.asm.tree.*;
 
 /** In-memory hooks for the pinned client. The original signed JAR stays untouched. */
 public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
-    private static final Set<String> TARGETS = new HashSet<>(Arrays.asList("ly", "dw", "ke", "nv", "bs", "y", "ey", "bu"));
+    private static final Set<String> TARGETS = new HashSet<>(Arrays.asList("ly", "dw", "ke", "nv", "bs", "y", "ey", "bu", "ab", "jh", "ge"));
+
+    private static boolean vanilla;
 
     public static void premain(String args, Instrumentation inst) {
+        vanilla = "vanilla".equals(args);
+        // Resolve the transformer dependency before class loading starts.
+        if (LanguageHooks.TARGETS.isEmpty()) throw new IllegalStateException("Missing language hooks");
         inst.addTransformer(new RealmiteAgent());
     }
 
@@ -21,7 +26,9 @@ public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
 
     @Override public byte[] transform(ClassLoader loader, String name, Class<?> previous,
                                      ProtectionDomain domain, byte[] input) {
-        if (!TARGETS.contains(name)) return null;
+        boolean translate = LanguageHooks.TARGETS.contains(name);
+        if (translate) input = LanguageHooks.apply(name, input);
+        if (vanilla || !TARGETS.contains(name)) return translate ? input : null;
         ClassNode node = new ClassNode();
         new ClassReader(input).accept(node, 0);
         int changes = 0;
@@ -40,11 +47,25 @@ public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
             }
             for (AbstractInsnNode insn : code.toArray()) {
                 int op = insn.getOpcode();
-                if (key.equals("ly.<clinit>()V") && op == RETURN) {
+                if ((key.equals("ge.a(Lhm;)V") || key.equals("ge.b(Lhm;)V")) && op==RETURN) {
+                    code.insertBefore(insn, new VarInsnNode(ALOAD,0));
+                    code.insertBefore(insn, new VarInsnNode(ALOAD,1));
+                    code.insertBefore(insn,new MethodInsnNode(INVOKESTATIC,"DivineSummon",
+                        m.name.equals("a")?"save":"load","(Lge;Lhm;)V"));
+                } else if ((name.equals("ab") || name.equals("jh")) && insn instanceof LdcInsnNode &&
+                        "/gui/items.png".equals(((LdcInsnNode)insn).cst)) {
+                    // ItemStack in hand, on the ground, or in a GUI slot.
+                    int slot = name.equals("jh") ? 1 : m.desc.startsWith("(Ldx;") ? 10 : 3;
+                    code.insertBefore(insn, new VarInsnNode(ALOAD, slot));
+                    code.set(insn, new MethodInsnNode(INVOKESTATIC,"Divine","texture","(Lev;)Ljava/lang/String;"));
+                } else if (key.equals("ly.<clinit>()V") && op == RETURN) {
                     code.insertBefore(insn, hook("register", "()V"));
                 } else if (key.equals("dw.<init>()V") && op == RETURN) {
                     code.insertBefore(insn, new VarInsnNode(ALOAD, 0));
                     code.insertBefore(insn, hook("recipes", "(Ldw;)V"));
+                } else if (key.equals("dw.a([I)Lev;") && op == ACONST_NULL) {
+                    code.insertBefore(insn, new VarInsnNode(ALOAD,1));
+                    code.set(insn, new MethodInsnNode(INVOKESTATIC,"DivineRecipes","mix","([I)Lev;"));
                 } else if (key.equals("ke.d(I)I") && op == ICONST_M1) {
                     code.insertBefore(insn, new VarInsnNode(ILOAD, 1));
                     code.set(insn, hook("smelt", "(I)I"));
@@ -65,7 +86,7 @@ public final class RealmiteAgent implements ClassFileTransformer, Opcodes {
                 changes++;
             }
         }
-        if (changes != (name.equals("ey") ? 6 : 1)) {
+        if (changes != (name.equals("ey") ? 6 : (name.equals("ab") || name.equals("dw") || name.equals("ge")) ? 2 : 1)) {
             // A thrown transformer exception would silently load the vanilla class.
             System.err.println("[Realmite] unexpected a1.1.0 hook count for " + name + ": " + changes);
             return new byte[0];

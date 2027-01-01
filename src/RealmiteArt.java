@@ -8,6 +8,12 @@ public final class RealmiteArt {
         0, 0xff221a20, 0xff65372c, 0xffa4562d, 0xffdd8841, 0xffffc563, 0xffffedaa,
         0xff254348, 0xff419d8a, 0xff90ebc8, 0xff54505b, 0xff67636a, 0xff77747a, 0xff90888a
     };
+    private static final String[] SKEWER = {
+        "..............1.",".............1d1","..........111d1.",".........165411.",
+        "........1745431.",".......11834321.","......16541211..",".....1745431....",
+        "....11834321....","...16541211.....","..1745431.......","..1834321.......",
+        "..1d1211........",".1d1............","1d1.............",".1.............."
+    };
     private static final String[] ORE = {
         "bbccddcbbabbcccb", "cdccbbbbaaccddcc", "cccba112bcccbcbb", "bbaa16531bbaabba",
         "abcc1542abb112bb", "ccdbb32abb16542c", "bccbbaabcc1432ac", "abaabccddcb22abb",
@@ -80,10 +86,12 @@ public final class RealmiteArt {
         if (vanilla.length != Realmite.ARMOR_TEXTURE) throw new IllegalStateException("Armor texture collision");
         String[] names = java.util.Arrays.copyOf(vanilla, vanilla.length + 1);
         names[Realmite.ARMOR_TEXTURE] = "realmite";
-        return names;
+        return Divine.armorNames(names);
     }
 
     public static InputStream open(Class<?> owner, String path) throws IOException {
+        InputStream imported = Divine.image(path);
+        if (imported != null) return imported;
         InputStream input = owner.getResourceAsStream(path);
         boolean terrain = "/terrain.png".equals(path);
         if (input == null || (!terrain && !"/gui/items.png".equals(path))) return input;
@@ -91,8 +99,11 @@ public final class RealmiteArt {
             BufferedImage atlas = ImageIO.read(stream);
             if (atlas.getWidth() != 256 || atlas.getHeight() != 256)
                 throw new IOException("Expected a 256x256 a1.1.0 atlas");
-            if (terrain) paint(atlas, Realmite.ROCK_TILE, ORE);
+            if (terrain) { paint(atlas, Realmite.ROCK_TILE, ORE); DivineBlocks.paint(atlas); }
             else {
+                DivineSummon.paint(atlas);
+                paint(atlas, Realmite.RAW_TILE, SKEWER);
+                paint(atlas, Realmite.COOKED_TILE, SKEWER);
                 paint(atlas, Realmite.BAR_TILE, BAR);
                 paint(atlas, Realmite.BLADE_TILE, BLADE);
                 paint(atlas, Realmite.PICK_TILE, PICK);
@@ -116,6 +127,11 @@ public final class RealmiteArt {
             if (rows[y].length() != 16) throw new IllegalStateException("Invalid row " + y);
             for (int x = 0; x < 16; x++) {
                 int color = COLORS[".123456789abcd".indexOf(rows[y].charAt(x))];
+                if (slot == Realmite.RAW_TILE) {
+                    if (color == COLORS[3]) color = 0xffb3454b;
+                    if (color == COLORS[4]) color = 0xfff07770;
+                    if (color == COLORS[5]) color = 0xffffb1a1;
+                }
                 atlas.setRGB(slot % 16 * 16 + x, slot / 16 * 16 + y, color);
             }
         }

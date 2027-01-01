@@ -16,12 +16,13 @@ $build = & "$PSScriptRoot/build.ps1" -Jdk $Jdk -Stage
 $mod = "$build/realmite.jar"
 # The distributable module contains only OldMine code and the two generated armor layers.
 $expected = @('META-INF/MANIFEST.MF', 'Realmite.class', 'RealmiteAgent.class', 'RealmiteArt.class',
+              'Divine.class', 'DivineNames.class', 'ItemHints.class', 'DivineBlocks.class', 'DivineSummon.class', 'DivineRecipes.class', 'LanguageHooks.class', 'Russian.class', 'Tutorial.class',
               'armor/realmite_1.png', 'armor/realmite_2.png')
 $files = & "$bin/jar.exe" tf $mod | Where-Object { !$_.EndsWith('/') }
 if ($LASTEXITCODE -or (Compare-Object $expected $files -CaseSensitive)) {
     throw 'Unexpected content in realmite.jar'
 }
-& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java" "$PSScriptRoot/test/GearCheck.java"
+& "$bin/javac.exe" -encoding UTF-8 -cp "$cp;$mod" -d $check "$PSScriptRoot/test/RealmiteCheck.java" "$PSScriptRoot/test/RealmiteDemo.java" "$PSScriptRoot/test/GearCheck.java" "$PSScriptRoot/test/TutorialCheck.java"
 if ($LASTEXITCODE) { throw 'RealmiteCheck compilation failed' }
 $params = @('-Xmx512m', "-javaagent:$mod", '-cp', "$check;$cp;$mod")
 & "$bin/java.exe" @params RealmiteCheck $check
@@ -37,5 +38,9 @@ foreach ($phase in 'create','read') {
     & "$bin/java.exe" @params RealmiteDemo $demo $phase "World$DemoSlot"
     if ($LASTEXITCODE) { throw "World$DemoSlot $phase failed" }
 }
+$tutorialArgs = @('-Xss16m') + $params
+if (Test-Path -LiteralPath "$root/DivineRPG.jar") { $tutorialArgs += "-Doldmine.divine=$root/DivineRPG.jar" }
+& "$bin/java.exe" @tutorialArgs TutorialCheck "$check/tutorial"
+if ($LASTEXITCODE) { throw "TutorialCheck failed" }
 Write-Host "PASS $check"
 & "$PSScriptRoot/install-mod.ps1" -Build $build

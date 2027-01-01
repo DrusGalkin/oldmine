@@ -1,7 +1,9 @@
-param([Parameter(Mandatory)][string]$Jdk, [switch]$Realmite)
+param([Parameter(Mandatory)][string]$Jdk, [switch]$Realmite, [switch]$AutoProfile)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot 'local'
-$instanceName = if ($Realmite) { 'realmite' } else { 'vanilla' }
+$instanceName = if ($Realmite -or $AutoProfile) { 'realmite' } else { 'vanilla' }
+$donor = "$root/DivineRPG.jar"
+if ($AutoProfile -and (Test-Path -LiteralPath $donor)) { $instanceName = 'divine' }
 $instance = Join-Path $root $instanceName
 $game = Join-Path $instance '.minecraft'
 $java = Join-Path (Resolve-Path -LiteralPath $Jdk).Path 'bin/javaw.exe'
@@ -9,19 +11,19 @@ $jars = Get-Content "$root/classpath.txt" | ForEach-Object { Join-Path "$root/ca
 if ((Get-FileHash "$root/cache/a1.1.0.jar" -Algorithm SHA1).Hash -ne 'd58d1db929994ff383bdbe6fed31887e04b965c3') {
     throw 'Unexpected a1.1.0 client. Run prepare.ps1.'
 }
-if ($Realmite) {
-    $mod = (Resolve-Path "$root/realmite.jar").Path
-    $jars += $mod
-}
+if (!(Test-Path -LiteralPath "$root/realmite.jar")) { & "$PSScriptRoot/build.ps1" -Jdk $Jdk }
+$mod = (Resolve-Path "$root/realmite.jar").Path
+$jars += $mod
 $cp = $jars -join ';'
 New-Item -ItemType Directory -Force -Path "$game/resources" | Out-Null
 # The original client's online services are obsolete. Keep this single-player test local.
-$options = @('-Xms128m', '-Xmx768m', '-Dhttp.proxyHost=127.0.0.1', '-Dhttp.proxyPort=1',
+$options = @('-Xss16m', '-Djava.util.Arrays.useLegacyMergeSort=true', '-Xms128m', '-Xmx768m', '-Dhttp.proxyHost=127.0.0.1', '-Dhttp.proxyPort=1',
     "-Djava.library.path=`"$root/natives`"", "-Duser.home=`"$instance`"",
     "-Dminecraft.applet.TargetDirectory=`"$game`"", '-cp', "`"$cp`"",
     'net.minecraft.launchwrapper.Launch', 'AlphaTest', '0',
     '--gameDir', "`"$game`"", '--assetsDir', "`"$game/resources`"")
-if ($Realmite) { $options = @("-javaagent:`"$mod`"") + $options }
+$options = @("-javaagent:`"$mod`"=$instanceName") + $options
+if ($instanceName -eq 'divine') { $options = @("-Doldmine.divine=`"$donor`"") + $options }
 $previous = $env:APPDATA
 $lock = [IO.File]::Open("$instance/client.lock", 'OpenOrCreate', 'ReadWrite', 'None')
 try {

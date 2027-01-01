@@ -1,4 +1,5 @@
-param([switch]$Realmite, [string]$Jdk)
+param([switch]$Realmite, [switch]$Vanilla, [string]$Jdk)
+$autoProfile = !$Vanilla -and !$Realmite
 $ErrorActionPreference = 'Stop'
 if (!$Jdk) { $Jdk = $env:OLDMINE_JAVA_HOME }
 if (!$Jdk) { $Jdk = $env:JAVA_HOME }
@@ -19,10 +20,10 @@ $version = $probe.StandardError.ReadToEnd()
 $probe.WaitForExit()
 $probe.Dispose()
 if ($version -notmatch 'version "1\.8\.') { throw 'Java 8 required. Set OLDMINE_JAVA_HOME or pass -Jdk.' }
-if ($Realmite -and !(Test-Path -LiteralPath "$Jdk/bin/javac.exe")) {
-    throw 'Realmite requires a JDK 8 with javac.exe.'
+if (!(Test-Path -LiteralPath "$Jdk/bin/javac.exe")) {
+    throw 'The localized client requires a JDK 8 with javac.exe.'
 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 & "$PSScriptRoot/prepare.ps1"
-if ($Realmite) { & "$PSScriptRoot/build.ps1" -Jdk $Jdk }
-& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite
+& "$PSScriptRoot/build.ps1" -Jdk $Jdk
+& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite -AutoProfile:$autoProfile

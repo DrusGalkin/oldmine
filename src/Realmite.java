@@ -11,13 +11,17 @@ public final class Realmite {
     public static final int PICK_TILE = 226, AXE_TILE = 227, SHOVEL_TILE = 228, HOE_TILE = 229;
     public static final int HELMET_TILE = 230, CHEST_TILE = 231, LEGS_TILE = 232, BOOTS_TILE = 233;
     public static final int ARMOR_TEXTURE = 5;
+    public static final int RAW_SKEWER = 5601, SHASHLIK = 5602;
+    public static final int RAW_TILE = 234, COOKED_TILE = 235;
     private static final int IRON_TIER = 2;
 
     public static void register() {
         if (ly.n[ORE] != null) throw new IllegalStateException("Occupied block " + ORE);
-        for (int id : new int[] {ORE, INGOT, SWORD, PICKAXE, AXE, SHOVEL, HOE, HELMET, CHESTPLATE, LEGGINGS, BOOTS}) {
+        for (int id : new int[] {RAW_SKEWER, SHASHLIK, ORE, INGOT, SWORD, PICKAXE, AXE, SHOVEL, HOE, HELMET, CHESTPLATE, LEGGINGS, BOOTS}) {
             if (di.c[id] != null) throw new IllegalStateException("Occupied item " + id);
         }
+        new di(RAW_SKEWER - 256).a(RAW_TILE);
+        new oi(SHASHLIK - 256, 10).a(COOKED_TILE);
         new gw(ORE, ROCK_TILE).c(3.5F).b(5F).a(ly.i);
         new av(ORE - 256);
         new di(INGOT - 256).a(BAR_TILE);
@@ -30,10 +34,12 @@ public final class Realmite {
         new mq(CHESTPLATE - 256, IRON_TIER, ARMOR_TEXTURE, 1).a(CHEST_TILE);
         new mq(LEGGINGS - 256, IRON_TIER, ARMOR_TEXTURE, 2).a(LEGS_TILE);
         new mq(BOOTS - 256, IRON_TIER, ARMOR_TEXTURE, 3).a(BOOTS_TILE);
+        Divine.register();
         System.out.println("[Realmite] ore, ingot, five tools and four armor pieces registered");
     }
 
     public static void recipes(dw recipes) {
+        recipes.a(new ev(di.c[RAW_SKEWER]), "P", "P", "S", 'P', di.c[319], 'S', di.B);
         di bar = di.c[INGOT];
         recipes.a(new ev(di.c[SWORD]), "R", "R", "S", 'R', bar, 'S', di.B);
         recipes.a(new ev(di.c[PICKAXE]), "RRR", " S ", " S ", 'R', bar, 'S', di.B);
@@ -44,19 +50,22 @@ public final class Realmite {
         recipes.a(new ev(di.c[CHESTPLATE]), "R R", "RRR", "RRR", 'R', bar);
         recipes.a(new ev(di.c[LEGGINGS]), "RRR", "R R", "R R", 'R', bar);
         recipes.a(new ev(di.c[BOOTS]), "R R", "R R", 'R', bar);
+        DivineRecipes.register(recipes);
     }
 
     public static int smelt(int id) {
-        return id == ORE ? INGOT : -1;
+        if (id == RAW_SKEWER) return SHASHLIK;
+        return id == ORE ? INGOT : DivineRecipes.smelt(id);
     }
 
     // Use gold ore's harvest level and mining speed without changing the block drop.
     public static ly toolTarget(ly block) {
-        return block == ly.n[ORE] ? ly.H : block;
+        return block == ly.n[ORE] || (block != null && DivineBlocks.ore(block.bc)) ? ly.H : block;
     }
 
     /** Called only by the terrain generator, never by the chunk reader. */
     public static void generate(ga chunk) {
+        DivineBlocks.generate(chunk);
         long seed = chunk.d.u ^ 0x5245414c4dL ^ (chunk.j * 341873128712L) ^ (chunk.k * 132897987541L);
         Random rng = new Random(seed);
         for (int vein = 0; vein < 4; vein++) {
