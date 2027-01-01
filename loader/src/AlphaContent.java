@@ -179,12 +179,29 @@ public final class AlphaContent {
         int id = ids.get(source);
         ly.n[id].d(opacity).a(brightness/15f);
     }
+    private static final Map<String,Integer> savedBlocks=new HashMap<>();
+    static void reserveExisting(File game) throws IOException {
+        Path file=game.toPath().resolve("oldmine-ids.txt");
+        if (!Files.exists(file)) return;
+        for (String line:Files.readAllLines(file)) {
+            int split=line.lastIndexOf('=');
+            if (split<=0) throw new IOException("Invalid ID record: "+line);
+            String key=line.substring(0,split);
+            int id=Integer.parseInt(line.substring(split+1));
+            if (id<101 || id>127 || key.matches("[^:]+:(entity|dimension|biome)/.*")) continue;
+            if (savedBlocks.containsValue(id) || savedBlocks.putIfAbsent(key,id)!=null)
+                throw new IOException("Duplicate saved block ID: "+line);
+        }
+    }
     public static void registerBlock(int source, String name, int tile, float hardness, float resistance,
                                      boolean glass, boolean inside, Activate action) {
         // 1.4.7 terrain generation also permits IDs above the vanilla anvil (145) below 256.
         if (source < 146 || source > 4095) throw new IllegalArgumentException("Expected Forge block ID 146..4095");
-        int id = 101;
-        while (id < 128 && (ly.n[id] != null || di.c[id] != null)) id++;
+        Integer prior=savedBlocks.get(owner+":"+name);
+        int id=prior==null ? 101 : prior;
+        if (prior==null)
+            while (id<128 && (ly.n[id]!=null || di.c[id]!=null || savedBlocks.containsValue(id))) id++;
+        if (id<128 && ly.n[id]!=null) throw new IllegalStateException("Occupied saved block ID "+id);
         if (id == 128) throw new IllegalStateException("No free signed Alpha block IDs");
         reserve(source, id, name);
         if (glass) {
@@ -211,8 +228,16 @@ public final class AlphaContent {
         List<String> lines = new ArrayList<>();
         names.forEach((key, id) -> lines.add(key + "=" + id));
         if (Files.exists(file)) {
-            if (!Files.readAllLines(file).equals(lines))
-                throw new IllegalStateException("Changed mod IDs. Use a fresh profile: " + file);
+            List<String> old=Files.readAllLines(file);
+            if (old.equals(lines)) return;
+            if (lines.size()<=old.size() || !new HashSet<>(lines).containsAll(old) || old.isEmpty())
+                throw new IllegalStateException("Missing or changed mod IDs. Restore the previous mods: " + file);
+            // Only append registrations when every old name still has its original ID.
+            Path temp=Files.createTempFile(game.toPath(),".ids-",".tmp");
+            try {
+                Files.write(temp,lines);
+                Files.move(temp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            } finally { Files.deleteIfExists(temp); }
         } else if (!lines.isEmpty()) {
             Files.write(file, lines, StandardOpenOption.CREATE_NEW);
         }

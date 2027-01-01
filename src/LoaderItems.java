@@ -14,6 +14,8 @@ final class LoaderItems {
         keys.putAll(ids);
         for(Map.Entry<String,Integer> entry:ids.entrySet()) {
             String[] parts=entry.getKey().split(":",2);
+            if (parts[1].startsWith("entity/") || parts[1].startsWith("dimension/") ||
+                    parts[1].startsWith("biome/")) continue;
             String label=parts[1].replace("Saphir09_","").replaceAll("([a-z])([A-Z])","$1 $2");
             if (parts[0].equals("DivineRPG")) {
                 if(parts[1].equals("realmite")) label="Блок реалмита";
@@ -23,6 +25,5 @@ final class LoaderItems {
             labels.put(entry.getValue(),Character.toUpperCase(label.charAt(0))+label.substring(1));
             groups.computeIfAbsent(parts[0],k->new ArrayList<>()).add(entry.getValue());
         }
-        if(groups.size()!=4) throw new IllegalStateException("Expected four mods: "+groups.keySet());
     }
 }

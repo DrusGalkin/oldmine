@@ -108,9 +108,52 @@ public final class PackCheck {
                 furnace.getField("l").getInt(restored)==-17,"Furnace progress and coordinates");
         System.out.println("PASS original DivineRPG CoalStoneFurnace container, slot split and NBT round trip");
     }
+    private static void fixture(Path game,String archive,String prefix,String name) throws Exception {
+        Path mods=Files.createDirectories(game.resolve("mods"));
+        try (java.util.jar.JarOutputStream jar=new java.util.jar.JarOutputStream(
+                Files.newOutputStream(mods.resolve(archive),StandardOpenOption.CREATE_NEW))) {
+            jar.putNextEntry(new java.util.jar.JarEntry(prefix+name+".class"));
+            Files.copy(game.getParent().resolve("fixtures/"+name+".class"),jar);
+            jar.closeEntry();
+            if (!prefix.isEmpty()) {
+                jar.putNextEntry(new java.util.jar.JarEntry(prefix+"sample.png"));
+                BufferedImage icon=new BufferedImage(16,16,BufferedImage.TYPE_INT_ARGB);
+                icon.setRGB(8,8,0xff246abc);
+                ImageIO.write(icon,"png",jar);
+                jar.closeEntry();
+            }
+        }
+    }
+    private static void extended(Path game) throws Exception {
+        int sample=LoaderItems.id("FixtureBase:sample"), block=LoaderItems.id("FixtureAddon:sampleBlock");
+        check(LoaderItems.labels.size()==61 && sample==12000 && block==115,"New mod IDs");
+        craft(block,1,sample,sample);
+        check(AlphaContent.furnace(block)==sample,"Cross-mod smelting");
+        icons();
+        int tile=new ev(sample,1).b();
+        try (InputStream stream=AlphaTextures.open(ey.class,"/gui/items.png")) {
+            check(ImageIO.read(stream).getRGB(tile%16*16+8,tile/16*16+8)==0xff246abc,"Nested texture");
+        }
+        Path saves=game.resolve("extended-saves");
+        Tutorial.prepare(saves);
+        cn world=new cn(saves.toFile(),"Tutorial",11812010L);
+        int n=0;
+        for(List<Integer> group:LoaderItems.groups.values()) for(int i=0;i<group.size();i+=27,n++) {
+            fe box=(fe)world.b(world.o-8+(n%5)*4,world.p,world.q+5+(n/5)*4);
+            check(box.c(0).c==group.get(i),"Extended tutorial row");
+        }
+        check(n==7,"Dynamic chest layout");
+        System.out.println("PASS two discovered archives, typed dependency, item, block, texture, crafting, smelting and seven chests");
+        Files.createFile(game.resolve("extend.ok"));
+    }
     public static void main(String[] args) throws Exception {
         File game=VanillaTweaker.gameDir;
         LifecycleCheck.run(game);
+        String phase=System.getProperty("oldmine.phase");
+        if (phase.equals("extend")) {
+            fixture(game.toPath(),"a-addon.jar","","FixtureAddon");
+            fixture(game.toPath(),"z-provider.zip","nested/","FixtureBase");
+        }
         FourMods.load(game);
         registered("classDefinitions",1389);
         registered("items",617);
@@ -136,7 +179,7 @@ public final class PackCheck {
         cpw.mods.fml.common.registry.TickRegistry.client(true);
         cpw.mods.fml.common.registry.TickRegistry.client(false);
         System.out.println("PASS first client tick callbacks");
-        String phase=System.getProperty("oldmine.phase");
+        if (phase.equals("extend")) { extended(game.toPath()); return; }
         boolean write=phase.equals("write");
         check(LoaderItems.labels.size()==59,"Unexpected content count "+LoaderItems.labels.size());
         icons();

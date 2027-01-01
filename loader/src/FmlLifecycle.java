@@ -73,7 +73,13 @@ final class FmlLifecycle {
 
     void run() throws Exception {
         Files.createDirectories(config.toPath());
-        for (Phase phase:Phase.values()) for (Entry entry:entries.values()) {
+        List<Entry> order=Dependencies.order(entries);
+        for (Entry entry:order) {
+            Mod mod=entry.type.getAnnotation(Mod.class);
+            System.out.printf("[Loader] %s version=%s dependencies=%s source=%s%n",
+                    entry.id,mod.version(),mod.dependencies(),entry.source.getName());
+        }
+        for (Phase phase:Phase.values()) for (Entry entry:order) {
             try (JarFile jar=entry.source.isDirectory() ? null : new JarFile(entry.source)) {
                 AlphaContent.begin(entry.id,jar);
                 AlphaTextures.prefix=entry.prefix;
@@ -97,6 +103,10 @@ final class FmlLifecycle {
                             entry.afterPostInit();
                             break;
                     }
+                } catch (InvocationTargetException ex) {
+                    throw new IllegalStateException(entry.id+" "+phase+" ("+entry.source+"): "+ex.getCause(),ex.getCause());
+                } catch (LinkageError ex) {
+                    throw new IllegalStateException(entry.id+" "+phase+" ("+entry.source+"): "+ex,ex);
                 } finally {
                     AlphaTextures.prefix="";
                     AlphaContent.end();
