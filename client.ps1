@@ -1,5 +1,6 @@
-param([switch]$Realmite, [switch]$Vanilla, [string]$Jdk)
-$autoProfile = !$Vanilla -and !$Realmite
+param([switch]$Realmite, [switch]$Vanilla, [string]$Jdk, [switch]$Loader)
+if ($Loader -and ($Realmite -or $Vanilla)) { throw 'Choose only one client profile.' }
+$autoProfile = !$Vanilla -and !$Realmite -and !$Loader
 $ErrorActionPreference = 'Stop'
 if (!$Jdk) { $Jdk = $env:OLDMINE_JAVA_HOME }
 if (!$Jdk) { $Jdk = $env:JAVA_HOME }
@@ -26,4 +27,5 @@ if (!(Test-Path -LiteralPath "$Jdk/bin/javac.exe")) {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 & "$PSScriptRoot/prepare.ps1"
 & "$PSScriptRoot/build.ps1" -Jdk $Jdk
-& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite -AutoProfile:$autoProfile
+$loaderBuild = if ($Loader) { & "$PSScriptRoot/loader/build.ps1" -Jdk $Jdk }
+& "$PSScriptRoot/test-client.ps1" -Jdk $Jdk -Realmite:$Realmite -AutoProfile:$autoProfile -LoaderBuild $loaderBuild

@@ -101,7 +101,7 @@ public final class RealmiteArt {
                 throw new IOException("Expected a 256x256 a1.1.0 atlas");
             if (terrain) { paint(atlas, Realmite.ROCK_TILE, ORE); DivineBlocks.paint(atlas); }
             else {
-                DivineSummon.paint(atlas);
+                if (System.getProperty("oldmine.pack")==null) DivineSummon.paint(atlas);
                 paint(atlas, Realmite.RAW_TILE, SKEWER);
                 paint(atlas, Realmite.COOKED_TILE, SKEWER);
                 paint(atlas, Realmite.BAR_TILE, BAR);

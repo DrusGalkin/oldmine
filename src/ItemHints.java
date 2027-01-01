@@ -3,6 +3,7 @@ import static org.lwjgl.opengl.GL11.*;
 /** Short Russian slot descriptions for Alpha's original inventory screens. */
 public final class ItemHints {
     private static String name(int id) {
+        if (LoaderItems.labels.containsKey(id)) return LoaderItems.labels.get(id);
         if(id>=DivineSummon.FIRST && id<DivineSummon.FIRST+DivineSummon.NAMES.length)
             return "Призыв: "+DivineSummon.NAMES[id-DivineSummon.FIRST];
         switch(id) {

@@ -58,6 +58,34 @@ public final class Tutorial {
         block(dx,0,dz,54);
         return (fe)world.b(x+dx, y, z+dz);
     }
+    private void loaderWorkshop(fe kit) {
+        int column=0;
+        for(java.util.Map.Entry<String,List<Integer>> group:LoaderItems.groups.entrySet()) {
+            String title=group.getKey();
+            if(title.equals("CompactedBlocks")) title="Сжатые блоки";
+            if(title.equals("CraftableSpawners")) title="Спавнеры";
+            if(title.equals("Saphir09_Chocolate")) title="Chocolate Mod";
+            List<Integer> ids=group.getValue();
+            for(int start=0; start<ids.size(); start+=27) {
+                int dx=-8+column++*4;
+                fe box=chest(dx,5);
+                for(int n=0;n<27 && start+n<ids.size();n++)
+                    box.a(n,new ev(ids.get(start+n),1));
+                sign(dx,4,8,title,"Сундук "+(start/27+1),"ПКМ - открыть");
+            }
+        }
+        kit.a(5,new ev(LoaderItems.id("DivineRPG:realmiteIngot"),36));
+        kit.a(6,new ev(LoaderItems.id("DivineRPG:realmiteore"),8));
+        kit.a(7,new ev(LoaderItems.id("Saphir09_Chocolate:liquidChocolate"),2));
+        kit.a(8,new ev(3,18));
+        kit.a(9,new ev(48,32));
+        kit.a(10,new ev(35,4));
+        kit.a(11,new ev(262,32));
+        sign(-5,1,8,"OldMine Loader","4 мода","За спиной","5 сундуков");
+        sign(3,-4,0,"Меч реалмита","В центре сверху","два блока,","снизу палка");
+        for(int i=-3;i<=3;i+=2) block(i,1,-6,LoaderItems.id("DivineRPG:realmiteore"));
+    }
+
     private void build() {
         boolean mod = ly.n[Realmite.ORE] != null;
         List<Integer> ids = mod ? Divine.exhibits() : java.util.Collections.emptyList();
@@ -87,6 +115,7 @@ public final class Tutorial {
             block(i,2,-6,1);
         }
         sign(-3,-4,0,"Урок 2","Руду в печь,","уголь вниз.","Жди слиток.");
+        if (!LoaderItems.groups.isEmpty()) { loaderWorkshop(kit); return; }
         sign(3,-4,0,"Урок 3","Меч на верстаке","2 слитка сверху","палочка снизу");
         if (!mod) return;
         fe tools = chest(-6,-2);

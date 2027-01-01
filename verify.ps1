@@ -17,7 +17,7 @@ $mod = "$build/realmite.jar"
 # The distributable module contains only OldMine code and the two generated armor layers.
 $expected = @('META-INF/MANIFEST.MF', 'Realmite.class', 'RealmiteAgent.class', 'RealmiteArt.class',
               'Divine.class', 'DivineNames.class', 'ItemHints.class', 'DivineBlocks.class', 'DivineSummon.class', 'DivineRecipes.class', 'LanguageHooks.class', 'Russian.class', 'Tutorial.class',
-              'armor/realmite_1.png', 'armor/realmite_2.png')
+              'LoaderItems.class', 'armor/realmite_1.png', 'armor/realmite_2.png')
 $files = & "$bin/jar.exe" tf $mod | Where-Object { !$_.EndsWith('/') }
 if ($LASTEXITCODE -or (Compare-Object $expected $files -CaseSensitive)) {
     throw 'Unexpected content in realmite.jar'

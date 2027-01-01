@@ -7,8 +7,9 @@ profile=auto
 case "${1:-}" in
     --vanilla) profile=vanilla ;;
     --realmite) profile=realmite ;;
+    --loader) profile=four-mods ;;
     '') ;;
-    *) echo "Usage: ./client.sh [--realmite|--vanilla]" >&2; exit 2 ;;
+    *) echo "Usage: ./client.sh [--realmite|--vanilla|--loader]" >&2; exit 2 ;;
 esac
 jdk=${OLDMINE_JAVA_HOME:-${JAVA_HOME:-}}
 if [[ -z "$jdk" && -x "$HOME/.local/opt/oldmine-java8/bin/java" ]]; then
@@ -44,9 +45,26 @@ echo 'Premain-Class: RealmiteAgent' > "$build/manifest.mf"
 jar cfm "$build/realmite.jar" "$build/manifest.mf" -C "$build/classes" .
 agent="$instance/alpha.jar"
 mv "$build/realmite.jar" "$agent"
+extra=("-javaagent:$agent=$profile")
+tweak=()
+if [[ $profile == four-mods ]]; then
+    mkdir "$build/runtime" "$build/tools" "$build/bridge"
+    mapfile -d '' -t sources < <(find loader/src -name '*.java' -print0)
+    mapfile -d '' -t api < <(find loader/forge147 -name '*.java' -print0)
+    javac -encoding UTF-8 -cp "$agent:$cp" -d "$build/runtime" "${sources[@]}"
+    javac -encoding UTF-8 -cp "$cp" -d "$build/tools" loader/tools/RegistryBridge.java
+    java -cp "$build/tools:$cp" RegistryBridge "$build/bridge"
+    javac -encoding UTF-8 -cp "$build/bridge:$build/runtime:$agent:$cp" -d "$build/bridge" "${api[@]}"
+    echo 'Premain-Class: LoaderAgent' > "$build/manifest.mf"
+    jar cfm "$instance/loader.jar" "$build/manifest.mf" -C "$build/runtime" .
+    jar cf "$instance/forge147.jar" -C "$build/bridge" .
+    extra=("-javaagent:$agent=vanilla" "-javaagent:$instance/loader.jar"
+           "-Doldmine.pack=$root/mods" "-Doldmine.bridge=$instance/forge147.jar")
+    cp="$cp:$instance/loader.jar"
+    tweak=(--tweakClass oldmine.launch.LoaderTweaker)
+fi
 rm -rf -- "$build"
 trap - EXIT
-extra=("-javaagent:$agent=$profile")
 if [[ $profile == divine ]]; then extra+=("-Doldmine.divine=$donor"); fi
 cp="$cp:$agent"
 cd "$game"
@@ -54,5 +72,5 @@ export XMODIFIERS=@im=none
 exec java "${extra[@]}" -Xss16m -Djava.util.Arrays.useLegacyMergeSort=true -Xms128m -Xmx768m -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=1 \
     "-Djava.library.path=$root/natives/linux" "-Duser.home=$instance" \
     "-Dminecraft.applet.TargetDirectory=$game" -cp "$cp" \
-    net.minecraft.launchwrapper.Launch AlphaTest 0 --gameDir "$game" --assetsDir "$game/resources" \
+    net.minecraft.launchwrapper.Launch AlphaTest 0 --gameDir "$game" --assetsDir "$game/resources" "${tweak[@]}" \
     >"$instance/stdout.log" 2>"$instance/stderr.log"
