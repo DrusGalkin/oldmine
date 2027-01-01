@@ -1,8 +1,21 @@
 # OldMine • Alpha 1.1.0
 
-Стенд одиночной игры для Windows x64 и JDK 8 x64. Скрипт `prepare.ps1` скачивает клиент Minecraft и библиотеки в каталог `local`. По умолчанию запускается чистая Alpha, мод Realmite подключается отдельно.
+Одиночный клиент Minecraft Alpha 1.1.0 для Linux x86-64 и Windows x64. По умолчанию запускается чистая Alpha. У Realmite отдельная папка с мирами и настройками.
 
-## Запуск
+## Быстрый запуск
+
+Установите **Java 8 x64**. Для Realmite нужен **JDK 8** с `javac` и `jar`. Если установлено несколько версий Java, укажите папку Java 8 в `OLDMINE_JAVA_HOME` или `JAVA_HOME`. При первом запуске нужен интернет. Скрипт скачает клиент и библиотеки в `local/cache` и сверит контрольные суммы. При следующих запусках проверенные файлы используются без повторной загрузки.
+
+| Система | Чистая Alpha | С модом Realmite |
+| --- | --- | --- |
+| Linux | `./client.sh` | `./client.sh --realmite` |
+| Windows | `client.bat` | `client.bat -Realmite` |
+
+В Linux нужны Bash, Python 3.8 или новее, `flock` из util-linux и X11 либо XWayland. После распаковки ZIP при необходимости выполните `chmod +x client.sh`. Скрипт также ищет Java в `~/.local/opt/oldmine-java8`.
+
+На Windows можно открыть `client.bat` двойным щелчком или выполнить в PowerShell `.\client.bat -Jdk "C:\Java\jdk8"`. В Windows используется PowerShell, Python не требуется.
+
+## Подготовка и тестирование в Windows
 
 Выполните команды из корня ветки `alpha-1.1.0`. Замените путь к JDK на свой.
 
