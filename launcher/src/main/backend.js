@@ -4,6 +4,7 @@ export const apiUrl = 'http://localhost:4000/api'
 const accountRoutes = {
   'POST auth/login': true,
   'POST auth/register': true,
+  'GET auth/media/art': true,
   'GET auth/profile': true,
   'GET auth/logout': true
 }
@@ -14,7 +15,8 @@ export function registerBackend() {
     const upload = method === 'POST' && /^(skins|cloaks)\/$/.test(route)
     const cosmetic = (method === 'GET' || method === 'DELETE') && /^(skins|cloaks)\/\d+$/.test(route)
     const image = method === 'GET' && /^(skins|cloaks)\/uploads\/[A-Za-z0-9_]{3,16}\.png$/.test(route)
-    if (!accountRoute && !upload && !cosmetic && !image) {
+    const artwork = method === 'GET' && /^auth\/media\/files\/[1-9]\d*$/.test(route)
+    if (!artwork && !accountRoute && !upload && !cosmetic && !image) {
       return { status: 400, data: { error: 'Недопустимый запрос' } }
     }
 
@@ -39,11 +41,12 @@ export function registerBackend() {
 
     try {
       const response = await sender.session.fetch(`${apiUrl}/${route}`, options)
-      if (image && response.ok) {
+      if ((image || artwork) && response.ok) {
+        const mime = artwork ? 'image/jpeg' : 'image/png'
         const contentType = response.headers.get('content-type')
-        if (contentType !== 'image/png') return { status: 502 }
+        if (contentType !== mime) return { status: 502 }
         const bytes = Buffer.from(await response.arrayBuffer())
-        return { status: response.status, data: `data:image/png;base64,${bytes.toString('base64')}` }
+        return { status: response.status, data: `data:${mime};base64,${bytes.toString('base64')}` }
       }
       const payload = await response.json().catch(() => null)
       // Electron keeps the HttpOnly cookie in its session. The UI only needs the user.

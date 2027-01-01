@@ -3,6 +3,7 @@ package http
 import (
 	"auth/internal/config"
 	"auth/internal/launchercatalog"
+	"auth/internal/media"
 	"auth/internal/payment"
 	"auth/internal/transport/http/handler"
 	"auth/internal/transport/http/middleware"
@@ -20,7 +21,7 @@ import (
 
 const COOKIE_NAME_SESSION = "session_id"
 
-func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *config.Config, pay *payment.Handler, catalog *launchercatalog.Catalog) *fiber.App {
+func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *config.Config, pay *payment.Handler, catalog *launchercatalog.Catalog, images *media.Handler) *fiber.App {
 	sessCfg := session.Config{
 		Storage:         rdb,
 		Extractor:       extractors.FromCookie(COOKIE_NAME_SESSION),
@@ -56,7 +57,20 @@ func SetupRouters(app *fiber.App, hd handler.Handler, rdb fiber.Storage, cfg *co
 	)
 
 	app.Get("/launcher/servers", catalog.Public)
+	app.Get("/media/art", images.Art)
+	app.Get("/media/files/:id", images.File)
+	app.Get("/media/thumbs/:id", images.Thumb)
+	app.Get("/media/shots/:before?", images.List)
 	app.Use(session.New(sessCfg))
+	uploads := limiter.New(limiter.Config{Max: 15, Expiration: time.Minute, KeyGenerator: func(c fiber.Ctx) string {
+		return c.Cookies(COOKIE_NAME_SESSION)
+	}})
+	app.Post("/media/shots", middleware.AuthMiddleware(), uploads, images.Publish)
+	app.Delete("/media/shots/:id", middleware.AuthMiddleware(), images.RemoveOwn)
+	adminMedia := app.Group("/media/admin", middleware.AuthMiddleware(), catalog.Admin)
+	adminMedia.Post("/art/:slot", uploads, images.Replace)
+	adminMedia.Delete("/art/:slot", images.Reset)
+	adminMedia.Delete("/shots/:id", images.Remove)
 	app.Get("/swagger/*", swagger.HandlerDefault)
 	loginLimit := limiter.New(limiter.Config{Max: 10, Expiration: time.Minute,
 		LimitReached: func(c fiber.Ctx) error {

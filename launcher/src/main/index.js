@@ -1,3 +1,4 @@
+import { isAlpha, alphaCommand, alphaRequired } from './alpha.js';
 import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron';
 import { join } from 'path';
 import path from 'path';
@@ -102,7 +103,7 @@ const initializeAppFolders = (appName = 'oldmine') => {
 
 const runExecutable = promisify(execFile);
 
-const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
+const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor, requireJdk = false) => {
   const javaName = process.platform === 'win32' ? 'java.exe' : 'java';
   const homes = [process.env.OLDMINE_JAVA_HOME, join(getAppDataPath(), 'runtime', `java${javaMajor}`), process.env.JAVA_HOME,
     process.platform === 'linux' && join(os.homedir(), '.local', 'opt', 'oldmine-java8')];
@@ -112,7 +113,13 @@ const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
       const { stdout, stderr } = await runExecutable(executable, ['-version'], { windowsHide: true, timeout: 5000 });
       const version = `${stdout}\n${stderr}`.match(/version "([^"]+)"/)?.[1];
       const major = version?.split('.')[version.startsWith('1.') ? 1 : 0];
-      if (Number(major) === javaMajor) return { installed: true, version, executable };
+      if (Number(major) !== javaMajor) continue;
+      if (requireJdk) {
+        const compiler = join(path.dirname(executable), process.platform === 'win32' ? 'javac.exe' : 'javac');
+        const result = await runExecutable(compiler, ['-version'], { windowsHide: true, timeout: 5000 });
+        if (!/javac 1\.8\./.test(result.stdout + result.stderr)) continue;
+      }
+      return { installed: true, version, executable };
     } catch {
       // Try the next configured Java location.
     }
@@ -146,7 +153,9 @@ const checkMinecraftFiles = (minecraftPath, server) => {
   const natives = process.platform === 'linux'
     ? ['liblwjgl64.so', 'libopenal64.so', 'libjinput-linux64.so']
     : ['lwjgl64.dll', 'OpenAL64.dll', 'jinput-dx8_64.dll', 'jinput-raw_64.dll'];
-  const requiredFiles = [
+  const requiredFiles = isAlpha(server)
+    ? alphaRequired.map(name => ({ path: join(minecraftPath, name) }))
+    : [
     ...(isScp(server) ? scpRequired.map(name => ({ path: join(minecraftPath, name) })) : []),
     ...natives.map(name => ({ path: join(minecraftPath, 'bin', 'natives', name) })),
     { path: path.join(minecraftPath, 'bin', 'minecraft.jar'), optional: false },
@@ -196,7 +205,7 @@ const launchMinecraft = async (server, options = {}) => {
     throw new Error(`Папка Minecraft не найдена: ${minecraftPath}`);
   }
 
-  const javaInfo = await checkJavaInstallation(server.javaMajor);
+  const javaInfo = await checkJavaInstallation(server.javaMajor, isAlpha(server));
   if (!javaInfo.installed) {
     return { success: false, javaRequired: javaInfo.requiredVersion };
   }
@@ -230,7 +239,8 @@ const launchMinecraft = async (server, options = {}) => {
   const libraries = linux ? join(resources, 'linux') : join(minecraftPath, 'bin');
   const natives = join(minecraftPath, 'bin', 'natives');
   const libraryPath = linux ? [libraries, natives].join(path.delimiter) : natives;
-  const javaArgs = [
+  const alpha = isAlpha(server) ? alphaCommand(javaInfo.executable, username) : null;
+  const javaArgs = alpha?.args ?? [
     `-Dminecraft.applet.TargetDirectory=${minecraftPath}`,
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
@@ -238,7 +248,7 @@ const launchMinecraft = async (server, options = {}) => {
   ];
   if (isScp(server)) {
     javaArgs.push(...scpArgs(minecraftPath, username));
-  } else {
+  } else if (!alpha) {
     javaArgs.push(
       `-Djava.library.path=${libraryPath}`,
       '-cp',
@@ -267,12 +277,12 @@ const launchMinecraft = async (server, options = {}) => {
       const env = process.platform !== 'win32'
         ? process.env
         : { ...process.env, APPDATA: instance };
-      javaProcess = spawn(javaInfo.executable, javaArgs, {
+      javaProcess = spawn(alpha?.executable ?? javaInfo.executable, javaArgs, {
         cwd: isScp(server) ? instance : minecraftPath,
         stdio: ['ignore', log, log],
         detached: true,
         windowsHide: true,
-        env: isScp(server) ? { ...env, XMODIFIERS: '@im=none' } : env
+        env: alpha?.env ?? (isScp(server) ? { ...env, XMODIFIERS: '@im=none' } : env)
       });
     } finally {
       fs.closeSync(log);
@@ -281,6 +291,9 @@ const launchMinecraft = async (server, options = {}) => {
     running.add(minecraftPath);
     javaProcess.on('close', (code) => {
       running.delete(minecraftPath);
+      if (alpha && code > 0) {
+        dialog.showErrorBox('Alpha 1.1.0', 'Ошибка запуска. Проверьте подключение к интернету и JDK 8 x64. Подробности в oldmine-launch.log в папке игры.');
+      }
       console.log(`Minecraft завершился с кодом: ${code}`);
     });
 
@@ -350,7 +363,7 @@ function getMinecraftStatus(server) {
 ipcMain.handle('get-launcher-servers', loadServers);
 ipcMain.handle('get-minecraft-path', (_, id) => getMinecraftStatus(getServer(id)));
 
-const starting = new Set();
+const busyClients = new Set();
 const running = new Set();
 
 ipcMain.handle('get-app-paths', () => {
@@ -374,23 +387,23 @@ ipcMain.handle('check-java', async () => {
   return await checkJavaInstallation();
 });
 
-ipcMain.handle('launch-minecraft', async (_, id, options) => {
+ipcMain.handle('launch-minecraft', async ({ sender }, id, options, action = 'play') => {
+  if (!['play', 'check', 'update'].includes(action)) throw new Error('Неизвестное действие.');
+  const server = getServer(id);
+  const target = getMinecraftPath(server);
+  if (action !== 'check' && running.has(target)) throw new Error('Сначала закройте игру.');
+  if (busyClients.has(target)) throw new Error('Дождитесь окончания операции.');
+  busyClients.add(target);
   try {
-    const server = getServer(id);
-    const target = getMinecraftPath(server);
-    if (running.has(target)) throw new Error('Игра уже запущена.');
-    if (starting.has(target)) throw new Error('Игра уже запускается.');
-    starting.add(target);
-    try {
-      const warning = await installClient(server, target, root => checkMinecraftFiles(root, server));
-      const result = await launchMinecraft(server, options);
-      return { ...result, installed: true, warning };
-    } finally {
-      starting.delete(target);
-    }
-  } catch (error) {
-    console.error('Ошибка запуска Minecraft:', error);
-    throw error;
+    const report = progress => {
+      if (!sender.isDestroyed()) sender.send('client-progress', id, progress);
+    };
+    const status = await installClient(server, target, root => checkMinecraftFiles(root, server), report, action);
+    if (action !== 'play') return { status };
+    report({ stage: 'launching' });
+    return { ...await launchMinecraft(server, options), installed: true };
+  } finally {
+    busyClients.delete(target);
   }
 });
 

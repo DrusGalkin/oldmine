@@ -13,7 +13,17 @@ if (process.contextIsolated) {
       getServers: () => electron.ipcRenderer.invoke("get-launcher-servers"),
       getMinecraftPath: (id) => electron.ipcRenderer.invoke("get-minecraft-path", id),
       openFolder: (id) => electron.ipcRenderer.invoke("open-folder", id),
-      launchMinecraft: (id, options) => electron.ipcRenderer.invoke("launch-minecraft", id, options),
+      launchMinecraft: async (id, options, onProgress, action = "play") => {
+        const listener = (_, serverId, progress) => {
+          if (serverId === id) onProgress?.(progress);
+        };
+        electron.ipcRenderer.on("client-progress", listener);
+        try {
+          return await electron.ipcRenderer.invoke("launch-minecraft", id, options, action);
+        } finally {
+          electron.ipcRenderer.removeListener("client-progress", listener);
+        }
+      },
       launchMinecraftDirect: (username) => electron.ipcRenderer.invoke("launch-minecraft-direct", username),
       ping: () => electron.ipcRenderer.send("ping")
     });

@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+/public/downloads/
+/.map-deps/
+/.venv/

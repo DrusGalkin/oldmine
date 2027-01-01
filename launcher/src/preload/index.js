@@ -15,7 +15,17 @@ if (process.contextIsolated) {
       getMinecraftPath: (id) => ipcRenderer.invoke('get-minecraft-path', id),
       openFolder: (id) => ipcRenderer.invoke('open-folder', id),
 
-      launchMinecraft: (id, options) => ipcRenderer.invoke('launch-minecraft', id, options),
+      launchMinecraft: async (id, options, onProgress, action = 'play') => {
+        const listener = (_, serverId, progress) => {
+          if (serverId === id) onProgress?.(progress)
+        }
+        ipcRenderer.on('client-progress', listener)
+        try {
+          return await ipcRenderer.invoke('launch-minecraft', id, options, action)
+        } finally {
+          ipcRenderer.removeListener('client-progress', listener)
+        }
+      },
       launchMinecraftDirect: (username) => ipcRenderer.invoke('launch-minecraft-direct', username),
 
       ping: () => ipcRenderer.send('ping')

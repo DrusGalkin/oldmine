@@ -161,6 +161,7 @@ public final class Server {
         final Socket socket;
         final BlockingQueue<vl> input=new ArrayBlockingQueue<>(256);
         final BlockingQueue<byte[]> output=new ArrayBlockingQueue<>(768);
+        final Industrial.Window machine=new Industrial.Window(this);
         final OldmineAuth auth=new OldmineAuth(this);
         final FlanNetwork flan=new FlanNetwork(this);
         final OldmineCarry carry=new OldmineCarry(this);
@@ -204,7 +205,11 @@ public final class Server {
                     DataInputStream in=new DataInputStream(new BufferedInputStream(socket.getInputStream()));
                     while(!socket.isClosed()){
                         vl packet=vl.a(in,true);
-                        if(packet==null||!input.offer(packet))break;
+                        if(packet==null)break;
+                        // Initial IC2 tile requests can arrive in bursts for a whole factory.
+                        // State already follows each chunk, including for late joiners.
+                        if(packet instanceof Packet230ModLoader&&((Packet230ModLoader)packet).packetType==0)continue;
+                        if(!input.offer(packet))break;
                     }
                 }catch(Exception ignored){}finally{close();}
             },"SCP-read").start();
@@ -251,6 +256,7 @@ public final class Server {
         void enableNetwork(){
             if(ready)return;
             ready=true;flan.enable();
+            for(Tile chunk:tiles)Industrial.state(chunk,this,true);
             for(wd mob:mobs.values()){
                 send(spawn(mob));
                 if(mob.a(SCPExtras.clockwork))send(virus(mob,true));
@@ -342,7 +348,7 @@ public final class Server {
             sv item=held.a();
             if(item instanceof SCPItems.Note){held.a(world,player);return;}
             if(id==8602||id==8604){open(id==8602?1025:1000,0,0,0);return;}
-            if(!(item instanceof Coffee.Cup||item instanceof SCPItems.Item||id==8660||id==8644))return;
+            if(!(Industrial.item(id)||item instanceof Coffee.Cup||item instanceof SCPItems.Item||id==8660||id==8644))return;
             ul result=held.a(world,player);
             if(player.aW.d&&result==held&&held.a<=0)held.a=1;
             player.as.a[player.as.c]=result==null||result.a<=0?null:result;
@@ -354,6 +360,7 @@ public final class Server {
             int item=held==null?0:held.c;
             if(held!=null&&(item<=0||item>=sv.f.length||sv.f[item]==null||held.a<1||held.a>64))return;
             if(side!=255&&(side<0||side>5||!near(x,y,z)))return;
+            if(!Industrial.valid(held))return;
             if(item>=8800&&item<=9044){flan.use(use);return;}
             if(!player.aW.d&&player.aj()!=null&&player.aj().c>=8800&&player.aj().c<=9044)return;
             player.as.a[player.as.c]=held;
@@ -399,6 +406,17 @@ public final class Server {
                     job.erase(world,x,y,z);
                     return;
                 }
+                if(Industrial.item(item)&&held.a() instanceof forge.IUseItemFirst){
+                    ul tool=player.aW.d?held.k():held;
+                    if(((forge.IUseItemFirst)held.a()).onItemUseFirst(tool,player,world,x,y,z,side)){
+                        if(held.a<=0)player.as.a[player.as.c]=null;
+                        syncBar();return;
+                    }
+                }
+                if(target==58&&ready){
+                    machine.open(new uf(player.as,world,x,y,z),-1,x,y,z,null);return;
+                }
+                if(Industrial.block(target)&&lr.m[target].b(world,x,y,z,player)){syncBar();return;}
                 if(target>=191&&target<=254&&lr.m[target].b(world,x,y,z,player)){
                     syncBar();return;
                 }
@@ -407,7 +425,7 @@ public final class Server {
                 }
                 boolean dna=item>=SCPExtras.DNA&&item<SCPExtras.DNA+6;
                 if(dna&&mobs.size()>=100){player.b("Лимит 100 существ.");return;}
-                if(held!=null&&ny>0&&ny<128&&(dna||held.a() instanceof qi||held.a() instanceof aau||
+                if(held!=null&&ny>0&&ny<128&&(dna||Industrial.item(item)||held.a() instanceof qi||held.a() instanceof aau||
                         held.a() instanceof SCPItems.Poster||item==8603)){
                     ul stack=player.aW.d?held.k():held;
                     if(stack.a(player,world,x,y,z,side)&&!player.aW.d){
@@ -435,6 +453,10 @@ public final class Server {
                 }
                 return;
             }
+            if(packet instanceof Packet230ModLoader){Industrial.event(this,(Packet230ModLoader)packet);return;}
+            if(packet instanceof wl){if(((wl)packet).a==machine.serial)machine.close();return;}
+            if(packet instanceof zd){machine.click((zd)packet);return;}
+            if(machine.menu!=null&&(packet instanceof cd||packet instanceof dv||packet instanceof fi))return;
             if(packet instanceof aax){
                 int action=((aax)packet).b;
                 if(action==1||action==2){
@@ -461,9 +483,17 @@ public final class Server {
                 int slot=((tm)packet).a;if(slot>=0&&slot<9)player.as.c=slot;
             }else if(packet instanceof cd){
                 cd edit=(cd)packet;
+                if(edit.b>0&&!Industrial.valid(new ul(edit.b,edit.c,edit.d)))return;
+                if(player.aW.d&&edit.a>=9&&edit.a<36&&(edit.b==-1||edit.b>0&&edit.b<sv.f.length&&sv.f[edit.b]!=null))
+                    player.as.a[edit.a]=edit.b<0?null:new ul(edit.b,edit.c,edit.d);
+                if(player.aW.d&&edit.a>=5&&edit.a<=8&&edit.b==-1){
+                    player.as.b[8-edit.a]=null;return;
+                }
+                if(player.aW.d&&edit.a>=5&&edit.a<=8&&Industrial.item(edit.b)&&sv.f[edit.b] instanceof mt&&((mt)sv.f[edit.b]).b==edit.a-5){
+                    player.as.b[8-edit.a]=new ul(edit.b,1,edit.d);return;
+                }
                 if(player.aW.d&&flan.enabled&&edit.a>=5&&edit.a<=8){
-                    if(edit.b==-1)player.as.b[8-edit.a]=null;
-                    else if(edit.b>=8942&&edit.b<=8979&&sv.f[edit.b] instanceof mod_FlanBeta.Suit
+                    if(edit.b>=8942&&edit.b<=8979&&sv.f[edit.b] instanceof mod_FlanBeta.Suit
                             &&mod_FlanBeta.catalog.get(edit.b).number("Slot")==edit.a-5)
                         player.as.b[8-edit.a]=new ul(edit.b,1,0);
                 }
@@ -480,7 +510,22 @@ public final class Server {
                     int x=dig.a,y=dig.b,z=dig.c;
                     lr old=lr.m[world.a(x,y,z)];
                     int meta=world.e(x,y,z);
-                    if(old!=null&&world.g(x,y,z,0))old.b(world,x,y,z,meta);
+                    ij tile=world.b(x,y,z);
+                    if(tile instanceof ic2.common.IPersonalBlock&&!((ic2.common.IPersonalBlock)tile).canAccess(player)){
+                        block(x,y,z);return;
+                    }
+                    ul tool=player.aj();
+                    boolean harvest=old!=null&&!player.aW.d&&(Industrial.block(old.bA)||tool!=null&&Industrial.item(tool.c));
+                    boolean drops=harvest&&player.b(old);
+                    if(old!=null&&world.g(x,y,z,0)){
+                        old.b(world,x,y,z,meta);
+                        if(harvest&&tool!=null){
+                            tool.a(old.bA,x,y,z,player);
+                            if(tool.a<=0)player.as.a[player.as.c]=null;
+                            syncBar();
+                        }
+                        if(drops)old.a(world,player,x,y,z,meta);
+                    }
                     block(x,y,z);
                 }
             }
@@ -507,9 +552,10 @@ public final class Server {
         for(Iterator<Peer> it=online.iterator();it.hasNext();){
             Peer peer=it.next();
             if(peer.socket.isClosed()||tick-peer.last>1500){
-                peer.close();it.remove();slots.release();
+                peer.machine.close();peer.close();it.remove();slots.release();
                 peer.flan.leave();peer.carry.detach();
                 if(peer.player!=null&&world.i.remove(peer.player)){
+                    Industrial.leave(peer.player);
                     sendAll(remove(peer.player.f),null);
                     chat("- "+peer.player.aD);
                 }
@@ -525,13 +571,15 @@ public final class Server {
         if(!world.i.isEmpty()){
             for(Peer peer:online)if(peer.auth.active())peer.flan.update();
             world.c();world.l();
-            for(Peer peer:online)if(peer.auth.active()){peer.player.updatePlayer();peer.carry.follow();}
+            mod_IC2.OnTickInGame(world.i,world);
+            for(Peer peer:online)if(peer.auth.active()){peer.machine.tick();peer.player.updatePlayer();peer.carry.follow();}
             Anomalies.clean(world,(sz)world.i.get(0));
             if(tick%2==0){
                 FlanNetwork.sync();
-                for(Tile tile:tiles)tile.refresh();
+                for(Tile tile:tiles){byte[] before=tile.data;tile.refresh();Industrial.state(tile,null,before!=tile.data);}
                 Set<Integer> gone=new HashSet<>(mobs.keySet());
                 for(Object entity:world.g){
+                    if(entity instanceof ee){Industrial.pickup((ee)entity);continue;}
                     if(!(entity instanceof wd))continue;
                     wd mob=(wd)entity;
                     if(!(mob instanceof SCPMobs.Creature)&&SCPExtras.skin(mob)==null)continue;
@@ -569,7 +617,8 @@ public final class Server {
             ServerSocket listener=new ServerSocket(port,16,local)){
             if(lock==null)throw new IOException("Этот мир уже открыт");
             if(lr.m[1]==null)throw new IllegalStateException();
-            vl.a(230,true,false,Packet230ModLoader.class);
+            vl.a(230,true,true,Packet230ModLoader.class);
+            Industrial.init();
             new mod_SCPBeta();
             System.out.println(new mod_FlanBeta().Version()+" | "+(mod_FlanBeta.catalog.size()+4)+" items");
             world=loadWorld.apply(root);

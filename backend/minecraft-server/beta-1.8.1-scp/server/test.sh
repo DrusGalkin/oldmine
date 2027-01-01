@@ -13,9 +13,11 @@ stop_server(){
     fi
 }
 trap 'stop_server; rm -rf "$tmp"' EXIT
-cp="$tmp:${SCP_EFFECTS_JAR:-$PWD/scp-beta/EffectsBeta.jar}:$b/bin/minecraft.jar:${SCP_TEST_JAR:-$b/mods/SCPBeta.jar}:${FLAN_TEST_JAR:-$b/mods/FlanBeta.jar}:$PWD/keyboard/linux/lwjgl.jar:$PWD/keyboard/linux/lwjgl_util.jar:$b/bin/jinput.jar"
-javac -encoding UTF-8 -cp "$cp" -d "$tmp" server/*.java server/test/*.java
+cp="$tmp:${SCP_EFFECTS_JAR:-$PWD/scp-beta/EffectsBeta.jar}:$b/bin/minecraft.jar:$b/mods/industrialcraft-2-client_1.23.jar:${SCP_TEST_JAR:-$b/mods/SCPBeta.jar}:${FLAN_TEST_JAR:-$b/mods/FlanBeta.jar}:$PWD/keyboard/linux/lwjgl.jar:$PWD/keyboard/linux/lwjgl_util.jar:$b/bin/jinput.jar"
+javac -XDignore.symbol.file -encoding UTF-8 -cp "$cp" -d "$tmp" server/*.java server/test/*.java
+java -cp "$cp" HeadlessIC2 "$tmp"
 java -Xmx1G -cp "$cp" Rooms "$tmp/rooms"
+java -Xmx1G -cp "$cp" IndustrialCheck ores "$tmp/ores"
 for phase in first restart; do
     java -Xmx1G -cp "$cp" TestServer 127.0.0.1 0 "$tmp/map" >"$tmp/log" 2>&1 &
     pid=$!
@@ -29,6 +31,7 @@ for phase in first restart; do
     if [[ "$phase" == first && "${CHECK_TIMEOUT:-0}" == 1 ]]; then
         java -cp "$cp" LoginTimeout "$port"
     fi
+    java -cp "$cp" IndustrialCheck "$port" "$phase" || { cat "$tmp/log"; exit 1; }
     if grep -Fq 'test+& only' "$tmp/log"; then echo 'Login command leaked to log'; exit 1; fi
     stop_server
     if grep -Eq 'Exception|Error' "$tmp/log"; then cat "$tmp/log"; exit 1; fi

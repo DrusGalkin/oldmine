@@ -13,7 +13,7 @@ export default defineConfig({
     server: {
       port: 5175,
       fs: {
-        allow: [resolve('.'), resolve('../frontend/public/landscape.svg')]
+        allow: [resolve('.'), ...['valley.png', 'cottage.png', 'apple.svg'].map(file => resolve('../frontend/public', file))]
       }
     },
     resolve: {

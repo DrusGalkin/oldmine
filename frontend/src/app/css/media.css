@@ -1,0 +1,31 @@
+.art-grid, .shots { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 18px; margin: 20px 0; }
+.art-grid article, .shots article { min-width: 0; border: 1px solid var(--line); border-top: 3px solid var(--green); }
+.art-grid article { padding: 14px; display: grid; align-content: start; gap: 12px; }
+.art-grid img, .shots img, .upload-preview { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.art-grid .site-banner { aspect-ratio: 5/1; object-position: center 59%; }
+.media-upload .upload-preview { max-height: 220px; object-fit: contain; background: #edf2eb; margin-bottom: 12px; }
+.media-buttons, .shots article > div, .shot-view > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.media-hint, .gallery-empty { font-size: 14px; margin-top: 12px; }
+.gallery-empty { padding: 24px; background: #f0f7ec; border: 1px dashed #99b692; }
+.media-delete { border: none; background: none; padding: 6px 0; font-size: 13px; color: #983b27; cursor: pointer; justify-self: start; }
+.media-delete:hover { text-decoration: underline; }
+#gallery .section-head { align-items: center; gap: 16px; flex-wrap: wrap; }
+#gallery .media-upload { max-width: min(390px,100%); }
+.shot-open { display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in; overflow: hidden; }
+.shots article > div, .shot-view > div { padding: 8px 14px; min-height: 46px; font-size: 14px; overflow-wrap: anywhere; }
+.shot-view { width: fit-content; max-width: 94vw; max-height: 95vh; }
+.shot-view img { display: block; max-width: 93vw; max-height: 78vh; object-fit: contain; }
+.shots { grid-template-columns: repeat(3,minmax(0,1fr)); }
+@media (prefers-reduced-motion:no-preference) {
+ .shot-open img { transition: transform .24s; }
+ .shot-open:hover img { transform: scale(1.04); }
+}
+@media (max-width:760px) {
+ .shots { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+ #gallery .section-head { display:flex; }
+}
+@media (max-width:510px) {
+ header .navigation nav { display:grid;grid-template-columns:repeat(3,1fr);height:80px;font-size:12px; }
+ header .navigation nav a { justify-content:center; }
+ .shots { grid-template-columns: 1fr; }
+}

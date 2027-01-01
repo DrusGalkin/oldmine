@@ -1,4 +1,5 @@
 "use strict";
+const node_path = require("node:path");
 const electron = require("electron");
 const path = require("path");
 const utils = require("@electron-toolkit/utils");
@@ -6,18 +7,37 @@ const fs = require("fs");
 const child_process = require("child_process");
 const node_util = require("node:util");
 const os = require("os");
-const node_path = require("node:path");
 const node_fs = require("node:fs");
 const promises = require("node:fs/promises");
 const node_stream = require("node:stream");
 const promises$1 = require("node:stream/promises");
 const yauzl = require("yauzl");
 const node_crypto = require("node:crypto");
+const isAlpha = (server) => server.branch === "alpha-1.1.0" && server.repository.toLowerCase() === "https://github.com/drusgalkin/oldmine";
+const alphaRequired = [
+  "src/RealmiteAgent.java",
+  "src/RealmiteArt.java",
+  ...process.platform === "win32" ? ["client.ps1", "prepare.ps1", "build.ps1", "test-client.ps1"] : ["client.sh", "prepare.py"]
+];
+function alphaCommand(java, username) {
+  const windows = process.platform === "win32";
+  const env = { ...process.env };
+  if (node_path.dirname(java) !== ".") env.OLDMINE_JAVA_HOME = node_path.dirname(node_path.dirname(java));
+  if (windows) {
+    return {
+      executable: node_path.join(process.env.SystemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+      args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "./client.ps1", "-Username", username],
+      env
+    };
+  }
+  return { executable: "/bin/bash", args: ["./client.sh", "--username", username], env };
+}
 const icon = path.join(__dirname, "../../resources/icon.png");
 const apiUrl = "http://localhost:4000/api";
 const accountRoutes = {
   "POST auth/login": true,
   "POST auth/register": true,
+  "GET auth/media/art": true,
   "GET auth/profile": true,
   "GET auth/logout": true
 };
@@ -27,7 +47,8 @@ function registerBackend() {
     const upload = method === "POST" && /^(skins|cloaks)\/$/.test(route);
     const cosmetic = (method === "GET" || method === "DELETE") && /^(skins|cloaks)\/\d+$/.test(route);
     const image = method === "GET" && /^(skins|cloaks)\/uploads\/[A-Za-z0-9_]{3,16}\.png$/.test(route);
-    if (!accountRoute && !upload && !cosmetic && !image) {
+    const artwork = method === "GET" && /^auth\/media\/files\/[1-9]\d*$/.test(route);
+    if (!artwork && !accountRoute && !upload && !cosmetic && !image) {
       return { status: 400, data: { error: "Недопустимый запрос" } };
     }
     const options = {
@@ -53,11 +74,12 @@ function registerBackend() {
     }
     try {
       const response = await sender.session.fetch(`${apiUrl}/${route}`, options);
-      if (image && response.ok) {
+      if ((image || artwork) && response.ok) {
+        const mime = artwork ? "image/jpeg" : "image/png";
         const contentType = response.headers.get("content-type");
-        if (contentType !== "image/png") return { status: 502 };
+        if (contentType !== mime) return { status: 502 };
         const bytes = Buffer.from(await response.arrayBuffer());
-        return { status: response.status, data: `data:image/png;base64,${bytes.toString("base64")}` };
+        return { status: response.status, data: `data:${mime};base64,${bytes.toString("base64")}` };
       }
       const payload = await response.json().catch(() => null);
       if (route === "auth/login" && response.ok) {
@@ -115,27 +137,48 @@ async function folderExists(path2) {
   if (entry && !entry.isDirectory()) throw new Error("Путь клиента занят файлом или ссылкой.");
   return Boolean(entry);
 }
-async function downloadArchive(repository, commit, path2) {
+async function downloadArchive(repository, commit, path2, report) {
+  report({ stage: "downloading", current: 0 });
   const project = new URL(repository).pathname;
   const url = `https://codeload.github.com${project}/zip/${commit}`;
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(6e5) });
   if (!response.ok || !response.body) throw new Error(`GitHub вернул HTTP ${response.status}.`);
+  const total = response.headers.get("content-encoding") ? 0 : Number(response.headers.get("content-length"));
   let downloaded = 0;
+  const started = Date.now();
+  let last = started;
+  function notify() {
+    const now = Date.now();
+    const speed = now - started >= 500 ? downloaded * 1e3 / (now - started) : 0;
+    report({ stage: "downloading", current: downloaded, total, speed });
+    last = now;
+  }
   const limit = new node_stream.Transform({
     transform(chunk, _, callback) {
       downloaded += chunk.length;
       if (downloaded > maxArchiveBytes) callback(new Error("Архив клиента слишком большой."));
-      else callback(null, chunk);
+      else {
+        if (Date.now() - last >= 200) notify();
+        callback(null, chunk);
+      }
     }
   });
   await promises$1.pipeline(response.body, limit, node_fs.createWriteStream(path2, { flags: "wx" }));
+  notify();
 }
-async function extractClient(archive, target, scp) {
+async function extractClient(archive, target, scp, report) {
   const zip = await yauzl.openPromise(archive, { strictFileNames: true });
   const files = [];
   let extracted = 0;
+  let current = 0;
+  let last = 0;
   try {
     for await (const entry of zip.eachEntry()) {
+      if (Date.now() - last >= 150) {
+        report({ stage: "extracting", current, total: zip.entryCount });
+        last = Date.now();
+      }
+      current++;
       const source = entry.fileName.split("/").slice(1).join("/");
       const path2 = scp ? scpPath(source) : source;
       if (!path2 || path2.endsWith("/")) continue;
@@ -159,7 +202,7 @@ async function extractClient(archive, target, scp) {
   } finally {
     zip.close();
   }
-  return { files, revision: zip.comment };
+  return files;
 }
 const revisionFile = ".oldmine-revision";
 const managed = /^(bin|lib|icons|licenses|client-src|mods|coremods|resources)\/|^client\.(sh|bat)$/i;
@@ -189,18 +232,31 @@ async function preserveProfile(source, destination, previous, prefix = "") {
   }
 }
 async function latestCommit(repository, branch) {
-  const project = new URL(repository).pathname;
-  const response = await fetch(`https://api.github.com/repos${project}/commits/${encodeURIComponent(branch)}`, {
+  const url = repository.replace(/\.git$/, "") + ".git/info/refs?service=git-upload-pack";
+  const response = await fetch(url, {
     redirect: "error",
+    cache: "no-store",
     signal: AbortSignal.timeout(1e4)
   });
-  if (response.status === 429 || response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0") return null;
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const { sha } = await response.json();
-  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Некорректная версия клиента.");
-  return sha;
+  if (!response.ok) throw new Error(`Не удалось получить список веток (HTTP ${response.status}).`);
+  const data = Buffer.from(await response.arrayBuffer());
+  for (let offset = 0; offset < data.length; ) {
+    const prefix = data.toString("ascii", offset, offset + 4);
+    if (!/^[0-9a-f]{4}$/i.test(prefix)) break;
+    const length = parseInt(prefix, 16);
+    offset += 4;
+    if (length === 0) continue;
+    if (length < 4 || offset + length - 4 > data.length) break;
+    const line = data.toString("utf8", offset, offset + length - 4).split("\0")[0].trimEnd();
+    offset += length - 4;
+    if (line.slice(40) === ` refs/heads/${branch}` && /^[0-9a-f]{40}$/.test(line.slice(0, 40))) {
+      return line.slice(0, 40);
+    }
+  }
+  throw new Error("Ветка клиента не найдена в ответе Git.");
 }
-async function installClient(server, target, checkFiles) {
+async function installClient(server, target, checkFiles, report = () => {
+}, action = "play") {
   const { repository, branch } = server;
   if (isScp(server) && process.platform !== "linux") throw new Error("Для этой сборки требуется Linux.");
   if (!["win32", "linux"].includes(process.platform)) throw new Error("Система не поддерживается.");
@@ -210,25 +266,35 @@ async function installClient(server, target, checkFiles) {
   if (!await folderExists(target) && await folderExists(backup)) await promises.rename(backup, target);
   const exists = await folderExists(target);
   const ready = exists && checkFiles(target).allRequiredExist;
+  if (ready && action === "play") return "ready";
+  report({ stage: "checking" });
+  const commit = await latestCommit(repository, branch);
+  const revision = await promises.readFile(node_path.join(target, revisionFile), "utf8").catch(() => "");
+  if (ready && revision === commit) return "current";
+  if (action === "check") return "available";
   let staging;
   try {
-    const commit = await latestCommit(repository, branch);
-    if (!commit && ready) return "Лимит GitHub API исчерпан. Можно играть в установленную версию.";
-    const revision = await promises.readFile(node_path.join(target, revisionFile), "utf8").catch(() => "");
-    if (ready && revision === commit) return;
     staging = await promises.mkdtemp(node_path.join(parent, ".oldmine-install-"));
     const archive = node_path.join(staging, "client.zip");
     const client = node_path.join(staging, "client");
-    await downloadArchive(repository, commit ?? `refs/heads/${branch}`, archive);
-    const { files, revision: archiveRevision } = await extractClient(archive, client, isScp(server));
-    if (!commit && !/^[0-9a-f]{40}$/.test(archiveRevision)) throw new Error("Неизвестная версия архива.");
+    await downloadArchive(repository, commit, archive, report);
+    const files = await extractClient(archive, client, isScp(server), report);
     if (!checkFiles(client).allRequiredExist) throw new Error("Неполный комплект файлов клиента.");
+    report({ stage: "installing" });
     if (exists) {
       const manifest = await promises.readFile(node_path.join(target, ".oldmine-managed"), "utf8").catch(() => "[]");
-      await preserveProfile(target, client, new Set(JSON.parse(manifest)));
+      if (isAlpha(server)) {
+        const local = node_path.join(target, "local");
+        if (await folderExists(local)) {
+          await promises.mkdir(node_path.join(client, "local"), { recursive: true });
+          await preserveProfile(local, node_path.join(client, "local"), /* @__PURE__ */ new Set(), "local/");
+        }
+      } else {
+        await preserveProfile(target, client, new Set(JSON.parse(manifest)));
+      }
     }
     await promises.writeFile(node_path.join(client, ".oldmine-managed"), JSON.stringify(files));
-    await promises.writeFile(node_path.join(client, revisionFile), commit ?? archiveRevision);
+    await promises.writeFile(node_path.join(client, revisionFile), commit);
     if (exists) {
       if (await folderExists(backup)) await promises.rm(backup, { recursive: true });
       await promises.rename(target, backup);
@@ -239,10 +305,7 @@ async function installClient(server, target, checkFiles) {
       if (exists) await promises.rename(backup, target);
       throw error;
     }
-  } catch (error) {
-    if (!ready || !await folderExists(target)) throw error;
-    console.warn("Client update failed:", error);
-    return "Обновление недоступно. Можно играть в установленную версию.";
+    return "installed";
   } finally {
     if (staging) await promises.rm(staging, { recursive: true, force: true, maxRetries: 3 }).catch(console.warn);
   }
@@ -363,7 +426,7 @@ const initializeAppFolders = (appName = "oldmine") => {
   return folders;
 };
 const runExecutable = node_util.promisify(child_process.execFile);
-const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
+const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor, requireJdk = false) => {
   const javaName = process.platform === "win32" ? "java.exe" : "java";
   const homes = [
     process.env.OLDMINE_JAVA_HOME,
@@ -378,7 +441,13 @@ const checkJavaInstallation = async (javaMajor = clientConfig.javaMajor) => {
       const version = `${stdout}
 ${stderr}`.match(/version "([^"]+)"/)?.[1];
       const major = version?.split(".")[version.startsWith("1.") ? 1 : 0];
-      if (Number(major) === javaMajor) return { installed: true, version, executable };
+      if (Number(major) !== javaMajor) continue;
+      if (requireJdk) {
+        const compiler = path.join(path.dirname(executable), process.platform === "win32" ? "javac.exe" : "javac");
+        const result = await runExecutable(compiler, ["-version"], { windowsHide: true, timeout: 5e3 });
+        if (!/javac 1\.8\./.test(result.stdout + result.stderr)) continue;
+      }
+      return { installed: true, version, executable };
     } catch {
     }
   }
@@ -407,7 +476,7 @@ const getSystemInfo = () => {
 };
 const checkMinecraftFiles = (minecraftPath, server) => {
   const natives = process.platform === "linux" ? ["liblwjgl64.so", "libopenal64.so", "libjinput-linux64.so"] : ["lwjgl64.dll", "OpenAL64.dll", "jinput-dx8_64.dll", "jinput-raw_64.dll"];
-  const requiredFiles = [
+  const requiredFiles = isAlpha(server) ? alphaRequired.map((name) => ({ path: path.join(minecraftPath, name) })) : [
     ...isScp(server) ? scpRequired.map((name) => ({ path: path.join(minecraftPath, name) })) : [],
     ...natives.map((name) => ({ path: path.join(minecraftPath, "bin", "natives", name) })),
     { path: path.join(minecraftPath, "bin", "minecraft.jar"), optional: false },
@@ -447,7 +516,7 @@ const launchMinecraft = async (server, options = {}) => {
   if (!fs.existsSync(minecraftPath)) {
     throw new Error(`Папка Minecraft не найдена: ${minecraftPath}`);
   }
-  const javaInfo = await checkJavaInstallation(server.javaMajor);
+  const javaInfo = await checkJavaInstallation(server.javaMajor, isAlpha(server));
   if (!javaInfo.installed) {
     return { success: false, javaRequired: javaInfo.requiredVersion };
   }
@@ -474,7 +543,8 @@ const launchMinecraft = async (server, options = {}) => {
   const libraries = linux ? path.join(resources, "linux") : path.join(minecraftPath, "bin");
   const natives = path.join(minecraftPath, "bin", "natives");
   const libraryPath = linux ? [libraries, natives].join(path.delimiter) : natives;
-  const javaArgs = [
+  const alpha = isAlpha(server) ? alphaCommand(javaInfo.executable, username) : null;
+  const javaArgs = alpha?.args ?? [
     `-Dminecraft.applet.TargetDirectory=${minecraftPath}`,
     `-Xmx${maxMemory}`,
     `-Xms${minMemory}`,
@@ -482,7 +552,7 @@ const launchMinecraft = async (server, options = {}) => {
   ];
   if (isScp(server)) {
     javaArgs.push(...scpArgs(minecraftPath, username));
-  } else {
+  } else if (!alpha) {
     javaArgs.push(
       `-Djava.library.path=${libraryPath}`,
       "-cp",
@@ -508,12 +578,12 @@ const launchMinecraft = async (server, options = {}) => {
     let javaProcess;
     try {
       const env = process.platform !== "win32" ? process.env : { ...process.env, APPDATA: instance };
-      javaProcess = child_process.spawn(javaInfo.executable, javaArgs, {
+      javaProcess = child_process.spawn(alpha?.executable ?? javaInfo.executable, javaArgs, {
         cwd: isScp(server) ? instance : minecraftPath,
         stdio: ["ignore", log, log],
         detached: true,
         windowsHide: true,
-        env: isScp(server) ? { ...env, XMODIFIERS: "@im=none" } : env
+        env: alpha?.env ?? (isScp(server) ? { ...env, XMODIFIERS: "@im=none" } : env)
       });
     } finally {
       fs.closeSync(log);
@@ -521,6 +591,9 @@ const launchMinecraft = async (server, options = {}) => {
     running.add(minecraftPath);
     javaProcess.on("close", (code) => {
       running.delete(minecraftPath);
+      if (alpha && code > 0) {
+        electron.dialog.showErrorBox("Alpha 1.1.0", "Ошибка запуска. Проверьте подключение к интернету и JDK 8 x64. Подробности в oldmine-launch.log в папке игры.");
+      }
       console.log(`Minecraft завершился с кодом: ${code}`);
     });
     javaProcess.on("error", (error) => {
@@ -578,7 +651,7 @@ function getMinecraftStatus(server) {
 }
 electron.ipcMain.handle("get-launcher-servers", loadServers);
 electron.ipcMain.handle("get-minecraft-path", (_, id) => getMinecraftStatus(getServer(id)));
-const starting = /* @__PURE__ */ new Set();
+const busyClients = /* @__PURE__ */ new Set();
 const running = /* @__PURE__ */ new Set();
 electron.ipcMain.handle("get-app-paths", () => {
   const appFolders = initializeAppFolders("oldmine");
@@ -598,23 +671,23 @@ electron.ipcMain.handle("get-system-info", () => {
 electron.ipcMain.handle("check-java", async () => {
   return await checkJavaInstallation();
 });
-electron.ipcMain.handle("launch-minecraft", async (_, id, options) => {
+electron.ipcMain.handle("launch-minecraft", async ({ sender }, id, options, action = "play") => {
+  if (!["play", "check", "update"].includes(action)) throw new Error("Неизвестное действие.");
+  const server = getServer(id);
+  const target = getMinecraftPath(server);
+  if (action !== "check" && running.has(target)) throw new Error("Сначала закройте игру.");
+  if (busyClients.has(target)) throw new Error("Дождитесь окончания операции.");
+  busyClients.add(target);
   try {
-    const server = getServer(id);
-    const target = getMinecraftPath(server);
-    if (running.has(target)) throw new Error("Игра уже запущена.");
-    if (starting.has(target)) throw new Error("Игра уже запускается.");
-    starting.add(target);
-    try {
-      const warning = await installClient(server, target, (root) => checkMinecraftFiles(root, server));
-      const result = await launchMinecraft(server, options);
-      return { ...result, installed: true, warning };
-    } finally {
-      starting.delete(target);
-    }
-  } catch (error) {
-    console.error("Ошибка запуска Minecraft:", error);
-    throw error;
+    const report = (progress) => {
+      if (!sender.isDestroyed()) sender.send("client-progress", id, progress);
+    };
+    const status = await installClient(server, target, (root) => checkMinecraftFiles(root, server), report, action);
+    if (action !== "play") return { status };
+    report({ stage: "launching" });
+    return { ...await launchMinecraft(server, options), installed: true };
+  } finally {
+    busyClients.delete(target);
   }
 });
 electron.ipcMain.handle("open-folder", (_, id) => {

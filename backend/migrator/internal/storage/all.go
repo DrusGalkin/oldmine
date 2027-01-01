@@ -109,7 +109,26 @@ var AllMigrations = []*models.Migration{
 		FROM seed WHERE NOT EXISTS (
 			SELECT 1 FROM launcher_servers s WHERE s.branch = seed.branch
 			AND lower(s.repository) = 'https://github.com/drusgalkin/oldmine'
-		);`,
+		);
+		WITH seed AS (
+			INSERT INTO launcher_client_seeds (branch) VALUES ('alpha-1.1.0')
+			ON CONFLICT DO NOTHING RETURNING branch
+		)
+		INSERT INTO launcher_servers (name, description, repository, branch, version, java_major)
+		SELECT 'Alpha 1.1.0', 'Одиночная игра на русском · Windows и Linux · JDK 8 x64',
+			'https://github.com/DrusGalkin/oldmine', seed.branch, 'Alpha 1.1.0', 8
+		FROM seed WHERE NOT EXISTS (
+			SELECT 1 FROM launcher_servers s WHERE s.branch = seed.branch
+			AND lower(s.repository) = 'https://github.com/drusgalkin/oldmine'
+		);
+		UPDATE launcher_servers AS s SET description = defaults.summary
+		FROM (VALUES
+			('vanila-1.4.7', '', 'Классическое выживание в Minecraft 1.4.7. Строй базы и исследуй мир в одиночку или с друзьями.', 'OptiFine, TooManyItems'),
+			('beta-1.8.1-scp', 'Linux · SCPCraft с русским переводом', 'Сборка для Linux с русским переводом. Изучай объекты SCP и строй автоматические фабрики с IndustrialCraft 2.', 'SCPCraft Beta, SCPNet, FlanBeta, IndustrialCraft 2, TooManyItems, Rei’s Minimap'),
+			('alpha-1.1.0', 'Одиночная игра на русском · Windows и Linux · JDK 8 x64', 'Одиночная игра на русском для Windows и Linux. Освой ранний Minecraft в учебном мире и найди руду Realmite.', 'Realmite, Шашлык, DivineRPG (опционально)')
+		) AS defaults(branch, previous, previous_summary, summary)
+		WHERE lower(s.repository) = 'https://github.com/drusgalkin/oldmine'
+			AND s.branch = defaults.branch AND s.description IN (defaults.previous, defaults.previous_summary);`,
 		`DROP TABLE launcher_client_seeds;`,
 	),
 	setMigration("minecraft_moderators",
@@ -117,6 +136,17 @@ var AllMigrations = []*models.Migration{
 			user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
 		);`,
 		`DROP TABLE minecraft_moderators;`,
+	),
+	setMigration("community_media",
+		`CREATE TABLE IF NOT EXISTS community_media (
+			id SERIAL PRIMARY KEY,
+			slot TEXT UNIQUE,
+			author INTEGER REFERENCES users(id) ON DELETE CASCADE,
+			picture BYTEA NOT NULL,
+			preview BYTEA,
+			CHECK ((slot IS NULL) = (author IS NOT NULL))
+		);`,
+		`DROP TABLE community_media;`,
 	),
 }
 

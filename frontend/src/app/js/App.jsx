@@ -1,3 +1,5 @@
+import { Gallery, MediaAdmin, useArtwork } from "./Media";
+import ServerMap from "./ServerMap";
 import { useEffect, useRef, useState } from "react";
 import LauncherAdmin from "./LauncherAdmin";
 const api = async (path, options = {}) => {
@@ -86,6 +88,7 @@ function Icon({ name = "cube", size = 22 }) {
   );
 }
 export default function App() {
+  const artwork = useArtwork(api);
   const [user, setUser] = useState(null),
     [view, setView] = useState("home"),
     [tab, setTab] = useState("overview"),
@@ -100,6 +103,23 @@ export default function App() {
     [version, setVersion] = useState(0);
   const dialog = useRef(null),
     fileInput = useRef(null);
+  useEffect(() => {
+    if (view !== "home" || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add("arriving");
+        observer.unobserve(target);
+      }
+    });
+    document.querySelectorAll(
+      ".section-head, .feature, .world-viewport, .steps > div, .pass-card, .faq-item, .closing",
+    ).forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [view]);
+
   const address = import.meta.env.VITE_SERVER_ADDRESS || "";
   const cost = config?.amount
     ? new Intl.NumberFormat("ru-RU").format(Number(config.amount))
@@ -294,11 +314,7 @@ export default function App() {
       <header>
         <div className="container navigation">
           <a href="#" className="brand" onClick={home}>
-            <Icon name="pick" size={30} />
-            <span>
-              OLD<b>MINE</b>
-              <small>СЕРВЕР С ИСТОРИЕЙ</small>
-            </span>
+            OldMine
           </a>
           <nav aria-label="Основная навигация">
             <a
@@ -311,6 +327,8 @@ export default function App() {
             <a href="#about" onClick={home}>
               О сервере
             </a>
+            <a href="#map" onClick={home}>Карта</a>
+            <a href="#gallery" onClick={home}>Галерея</a>
             <a href="#start" onClick={home}>
               Как начать
             </a>
@@ -327,51 +345,54 @@ export default function App() {
       <main>
         {view === "home" ? (
           <>
-            <section className="hero">
-              <img
-                className="landscape"
-                src="/landscape.svg"
-                alt="Блочный мир: зелёные холмы, сосны и уютный дом у озера"
-              />
-              <div className="shade" />
-              <div className="container hero-content">
-                <div className="eyebrow">
-                  <i />
-                  ТОТ САМЫЙ MINECRAFT
+            <section className="intro container">
+              <div className="intro-copy">
+                <div>
+                  <img src="/grass.svg" alt="" />
+                  <div>
+                    <h1>Тот самый Minecraft</h1>
+                    <p>Первый дом из земли, звук старой двери и долгие вечера у костра. Вспомни, с чего всё начиналось в Minecraft 1.4.7.</p>
+                  </div>
                 </div>
-                <h1>
-                  Раньше было
-                  <br />
-                  <em>по-настоящему.</em>
-                </h1>
-                <p>
-                  Первый дом из земли. Звук старой двери.
-                  <br />
-                  Мир, в который хочется вернуться.
-                  <br />
-                  Добро пожаловать в Oldmine.
-                </p>
-                <div className="hero-actions">
+                <div>
+                  <img src="/apple.svg" alt="" />
+                  <div>
+                    <h2>Что такое OldMine?</h2>
+                    <p>Закрытый сервер для спокойного выживания. Здесь строят вместе, помогают соседям и играют без платных преимуществ.</p>
+                  </div>
+                </div>
+                <div className="intro-links">
                   <button className="button primary" onClick={buy}>
-                    <Icon name="pick" />
-                    Начать играть
+                    <Icon name="pick" /> Начать играть
                   </button>
-                  <a className="button glass" href="#about">
-                    Узнать о сервере
-                  </a>
-                </div>
-                <div className="hero-note">
-                  <Icon name="shield" size={14} />
-                  Закрытое сообщество · Без pay-to-win
-                </div>
-                <div className="scene-caption">
-                  ✦ <span>МАЛЕНЬКИЙ МИР. БОЛЬШАЯ ИСТОРИЯ.</span>
+                  <a className="text-link" href="#about">О сервере ↓</a>
                 </div>
               </div>
-              <div className="container hero-bottom">
-                <span>ВЫЖИВАНИЕ В ЕГО ПЕРВОЗДАННОМ ВИДЕ</span>
-                <span>Вспомни, с чего всё начиналось</span>
+              <article className="launcher-card">
+                <div className="cover">
+                  <img src={artwork.cover} alt="Обложка лаунчера OldMine" />
+              <div className="fireflies" aria-hidden="true">
+                {Array.from({ length: 18 }, (_, i) => (
+                  <i key={i} style={{
+                    left: `${8 + (i * 37) % 90}%`,
+                    top: `${25 + (i * 23) % 73}%`,
+                    animationDelay: `-${i * 1.7}s`,
+                    animationDuration: `${6 + i % 5}s`,
+                  }} />
+                ))}
               </div>
+                </div>
+                <div className="launcher-caption">
+                  <h2>Лаунчер OldMine</h2>
+                  <p>Для Windows и Linux</p>
+                  <button className="button primary full" onClick={() => open("download")}>
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <path d="M9 1v11m-5-5 5 5 5-5M2 12v4h14v-4"/>
+                    </svg>
+                    Скачать лаунчер
+                  </button>
+                </div>
+              </article>
             </section>
             <section className="container server-strip">
               <div className="server-label">
@@ -379,8 +400,8 @@ export default function App() {
                   <Icon size={28} />
                 </span>
                 <div>
-                  <strong>Твой новый старый мир</strong>
-                  <p>Классический Minecraft · Java Edition</p>
+                  <strong>OldMine · Java Edition</strong>
+                  <p>Классическое выживание</p>
                 </div>
               </div>
               <div className="server-ip">
@@ -408,20 +429,8 @@ export default function App() {
               </a>
             </section>
             <section id="about" className="container section">
-              <div className="section-head">
-                <div>
-                  <div className="eyebrow muted">НИЧЕГО ЛИШНЕГО</div>
-                  <h2>
-                    Не просто сервер.
-                    <br />
-                    Место, где ты свой.
-                  </h2>
-                </div>
-                <p>
-                  Мы бережно сохраняем атмосферу старого Minecraft.
-                  <br />
-                  Здесь важны не привилегии, а то, что ты создаёшь.
-                </p>
+              <div className="section-head panorama">
+                <h2>О сервере</h2>
               </div>
               <div className="features">
                 {[
@@ -455,6 +464,8 @@ export default function App() {
                 ))}
               </div>
             </section>
+            <ServerMap api={api} />
+            <Gallery api={api} user={user} login={() => open("login")} notify={setNotice} />
             <section id="start" className="container section start">
               <div>
                 <div className="eyebrow muted">ДО ВСТРЕЧИ У КОСТРА</div>
@@ -567,9 +578,11 @@ export default function App() {
                       onClick={() => setFaq(faq === i ? -1 : i)}
                     >
                       {q}
-                      <span>{faq === i ? "−" : "+"}</span>
+                      <span aria-hidden="true">+</span>
                     </button>
-                    {faq === i && <p>{a}</p>}
+                    <div className="faq-answer" aria-hidden={faq !== i}>
+                      <div><p>{a}</p></div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -603,7 +616,7 @@ export default function App() {
                     ["overview", "user", "Обзор"],
                     ["access", "shield", "Доступ к серверу"],
                     ["skin", "skin", "Мой скин"],
-                    ...(user.admin ? [["launcher", "cube", "Серверы лаунчера"]] : []),
+                    ...(user.admin ? [["media", "shield", "Оформление"], ["launcher", "cube", "Серверы лаунчера"]] : []),
                   ].map(([id, icon, label]) => (
                     <button
                       className={tab === id ? "selected" : ""}
@@ -633,7 +646,9 @@ export default function App() {
                   </button>
                 </aside>
                 <div className="account-content">
-                  {tab === "launcher" && user.admin ? (
+                  {tab === "media" && user.admin ? (
+                    <MediaAdmin api={api} artwork={artwork} notify={setNotice} />
+                  ) : tab === "launcher" && user.admin ? (
                     <LauncherAdmin api={api} />
                   ) : tab === "overview" ? (
                     <>
@@ -698,6 +713,9 @@ export default function App() {
                           >
                             Как начать играть
                           </a>
+                          <button className="button secondary" onClick={() => open("download")}>
+                            Скачать лаунчер
+                          </button>
                         </div>
                       ) : (
                         <>
@@ -827,7 +845,28 @@ export default function App() {
           >
             ×
           </button>
-          {modal === "rules" ? (
+          {modal === "download" ? (
+            <>
+              <h2>Скачать лаунчер</h2>
+              <p>Windows — распакуй архив и запусти my-app.exe. В Linux разреши запуск файла AppImage.</p>
+              <div className="launcher-downloads">
+                {[
+                  ["Windows", ".zip", import.meta.env.VITE_LAUNCHER_WINDOWS_URL || import.meta.env.LOCAL_WINDOWS],
+                  ["Linux", ".AppImage", import.meta.env.VITE_LAUNCHER_LINUX_URL || import.meta.env.LOCAL_LINUX],
+                ].map(([os, format, url]) =>
+                  url ? (
+                    <a key={os} className="button primary" href={url} download>
+                      {os} · {format}
+                    </a>
+                  ) : (
+                    <button key={os} className="button secondary" disabled>
+                      {os} · Пока недоступно
+                    </button>
+                  ),
+                )}
+              </div>
+            </>
+          ) : modal === "rules" ? (
             <>
               <div className="eyebrow muted">НАШ ОБЩИЙ МИР</div>
               <h2>Правила сервера</h2>
