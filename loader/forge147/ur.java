@@ -32,6 +32,21 @@ public final class ur {
     }
     public int i() { return damage; }
     public int j() { return damage; }
+    public int d() { return item==null ? 64 : item.k(); }
+    public boolean a(ur other) { return other!=null && c==other.c && damage==other.damage; }
+    public ur l() {
+        ur copy=new ur(c,a,damage);
+        copy.item=item;
+        if (d!=null) copy.d=(bq)d.b();
+        return copy;
+    }
+    public ur a(int amount) {
+        if (amount<=0 || amount>a) throw new IllegalArgumentException("Invalid split "+amount);
+        ur copy=l();
+        copy.a=amount;
+        a-=amount;
+        return copy;
+    }
     public int k() { return item == null ? 0 : item.m(); }
     public int m() { return item instanceof tb ? ((tb)item).c_(this) : 0; }
     public void a(int wear, md entity) {

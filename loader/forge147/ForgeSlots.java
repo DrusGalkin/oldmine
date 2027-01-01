@@ -23,11 +23,11 @@ public abstract class ForgeSlots extends any implements la {
         slots[index] = stack;
     }
     public int c() { return 64; }
-    public void d() {}
     public boolean a_(qx player) { return false; }
     public void l_() {}
     public void f() {}
     public void a(bq data) {
+        super.a(data);
         by items=data.m("Items");
         java.util.Arrays.fill(slots,null);
         for (int i=0;i<items.c();i++) {
@@ -37,6 +37,7 @@ public abstract class ForgeSlots extends any implements la {
         }
     }
     public void b(bq data) {
+        super.b(data);
         by items=new by();
         for (int i=0;i<slots.length;i++) if (slots[i]!=null) {
             bq entry=slots[i].b(new bq());

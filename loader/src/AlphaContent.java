@@ -13,6 +13,11 @@ public final class AlphaContent {
     private static final Map<Integer,Integer> amounts = new HashMap<>(), fuels = new HashMap<>();
     private static final Map<String,ev> loose = new HashMap<>();
     static final SortedMap<String,Integer> names = new TreeMap<>();
+    public static int registeredId(String owner,String name) {
+        Integer id=names.get(owner+":"+name);
+        if (id==null) throw new IllegalStateException("Missing Alpha export "+owner+":"+name);
+        return id;
+    }
     public static boolean chocolate() { return "Saphir09_Chocolate".equals(owner); }
     private static final Set<Integer> unavailable = new HashSet<>();
     private static final Set<Integer> missing = new TreeSet<>();
@@ -138,7 +143,8 @@ public final class AlphaContent {
         AlphaTextures.archive = jar;
     }
     static void end() {
-        System.out.printf("[OldMine] %s recipes=%d skipped=%d missing ingredients=%s%n", owner, recipes, skipped, missing);
+        if (recipes!=0 || skipped!=0 || !missing.isEmpty())
+            System.out.printf("[OldMine] %s recipes=%d skipped=%d missing ingredients=%s%n", owner, recipes, skipped, missing);
         AlphaTextures.archive = null;
         owner = null;
     }

@@ -4,6 +4,14 @@ import java.util.*;
 public abstract class yy {
     public static final yy[] a = new yy[256];
     public static final yy b = new yy(0) {}.a("Ocean"), c = new yy(1) {}.a("Plains");
+    private static yy biome(int id,String name) { return new yy(id) {}.a(name); }
+    public static final yy d=biome(2,"Desert"), e=biome(3,"Extreme Hills"), f=biome(4,"Forest"),
+            g=biome(5,"Taiga"), h=biome(6,"Swampland"), i=biome(7,"River"), j=biome(8,"Hell"),
+            k=biome(9,"Sky"), l=biome(10,"FrozenOcean"), m=biome(11,"FrozenRiver"),
+            n=biome(12,"Ice Plains"), o=biome(13,"Ice Mountains"), p=biome(14,"MushroomIsland"),
+            q=biome(15,"MushroomIslandShore"), r=biome(16,"Beach"), s=biome(17,"DesertHills"),
+            t=biome(18,"ForestHills"), u=biome(19,"TaigaHills"), v=biome(20,"Extreme Hills Edge"),
+            w=biome(21,"Jungle"), x=biome(22,"JungleHills");
     public final int N;
     public String y;
     public int z, C, H = 0xffffff;

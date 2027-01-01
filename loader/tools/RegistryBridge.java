@@ -43,11 +43,26 @@ public final class RegistryBridge implements Opcodes {
         contract(args[0], "cpw/mods/fml/common/IFuelHandler","getBurnTime (Lur;)I");
         contract(args[0], "cpw/mods/fml/common/IPlayerTracker","onPlayerLogin (Lqx;)V",
                 "onPlayerLogout (Lqx;)V","onPlayerChangedDimension (Lqx;)V","onPlayerRespawn (Lqx;)V");
+        contract(args[0], "cpw/mods/fml/common/network/IPacketHandler",
+                "onPacketData (Lce;Ldi;Lcpw/mods/fml/common/network/Player;)V");
         contract(args[0], "cpw/mods/fml/common/network/IGuiHandler",
                 "getServerGuiElement (ILqx;Lyc;III)Ljava/lang/Object;",
                 "getClientGuiElement (ILqx;Lyc;III)Ljava/lang/Object;");
         generate(args[0], "net/minecraftforge/client/MinecraftForgeClient",
-                "AlphaTextures preloadTexture (Ljava/lang/String;)V");
+                "ForgeCatalog preloadTexture (Ljava/lang/String;)V",
+                "ForgeCatalog registerItemRenderer (ILnet/minecraftforge/client/IItemRenderer;)V");
+        generate(args[0], "cpw/mods/fml/client/registry/ClientRegistry",
+                "ForgeCatalog registerTileEntity (Ljava/lang/Class;Ljava/lang/String;Lbdx;)V");
+        event(args[0],"net/minecraft/client/Minecraft","LegacyClient","");
+        event(args[0],"cpw/mods/fml/client/TextureFXManager","TextureService","");
+        event(args[0],"net/minecraftforge/common/AchievementPage","java/lang/Object","",
+                "name:Ljava/lang/String;","achievements:[Ljg;");
+        String liquids="net/minecraftforge/liquids/";
+        event(args[0],liquids+"LiquidStack","java/lang/Object","","block:Lamq;","amount:I");
+        event(args[0],liquids+"LiquidContainerData","java/lang/Object","",
+                "stillLiquid:L"+liquids+"LiquidStack;","filled:Lur;","container:Lur;");
+        generate(args[0],liquids+"LiquidContainerRegistry",
+                "ForgeCatalog registerLiquid (L"+liquids+"LiquidContainerData;)V");
         generate(args[0], "cpw/mods/fml/client/registry/RenderingRegistry",
                 "ForgeRegistry addNewArmourRendererPrefix (Ljava/lang/String;)I",
                 "ForgeRegistry registerEntityRenderingHandler (Ljava/lang/Class;Lbbv;)V");
@@ -87,6 +102,35 @@ public final class RegistryBridge implements Opcodes {
         init.visitInsn(RETURN);
         init.visitMaxs(0,0);
         init.visitEnd();
+        if (name.endsWith("/TextureFXManager")) {
+            String self="L"+name+";";
+            writer.visitField(ACC_PRIVATE|ACC_STATIC|ACC_FINAL,"manager",self,null,null).visitEnd();
+            MethodVisitor create=writer.visitMethod(ACC_STATIC,"<clinit>","()V",null,null);
+            create.visitCode();
+            create.visitTypeInsn(NEW,name);
+            create.visitInsn(DUP);
+            create.visitMethodInsn(INVOKESPECIAL,name,"<init>","()V");
+            create.visitFieldInsn(PUTSTATIC,name,"manager",self);
+            create.visitInsn(RETURN);
+            create.visitMaxs(0,0);
+            create.visitEnd();
+            MethodVisitor get=writer.visitMethod(ACC_PUBLIC|ACC_STATIC,"instance","()"+self,null,null);
+            get.visitCode();
+            get.visitFieldInsn(GETSTATIC,name,"manager",self);
+            get.visitInsn(ARETURN);
+            get.visitMaxs(0,0);
+            get.visitEnd();
+        }
+        if (name.endsWith("/AchievementPage")) {
+            String desc="(L"+name+";)V";
+            MethodVisitor register=writer.visitMethod(ACC_PUBLIC|ACC_STATIC,"registerAchievementPage",desc,null,null);
+            register.visitCode();
+            register.visitVarInsn(ALOAD,0);
+            register.visitMethodInsn(INVOKESTATIC,"ForgeCatalog","registerAchievementPage",desc);
+            register.visitInsn(RETURN);
+            register.visitMaxs(0,0);
+            register.visitEnd();
+        }
         writer.visitEnd();
         Path file=Paths.get(root,name+".class");
         Files.createDirectories(file.getParent());
@@ -112,10 +156,15 @@ public final class RegistryBridge implements Opcodes {
             "ForgeDimensions registerProviderType (ILjava/lang/Class;Z)Z",
             "ForgeDimensions registerDimension (II)V",
             "ForgeDimensions getProviderType (I)I",
+            "ForgeDimensions shouldLoadSpawn (I)Z",
             "ForgeDimensions createProviderFor (I)Laaq;");
         generate(root, "EntityRegistry",
+                "ForgeCatalog registerGlobalEntityID (Ljava/lang/Class;Ljava/lang/String;III)V",
+                "ForgeCatalog addSpawn (Ljava/lang/Class;IIILme;[Lyy;)V",
                 "ForgeRegistry registerModEntity (Ljava/lang/Class;Ljava/lang/String;ILjava/lang/Object;IIZ)V");
         generate(root, "GameRegistry",
+                "ForgeCatalog registerTileEntity (Ljava/lang/Class;Ljava/lang/String;)V",
+                "ForgeCatalog registerBlock (Lamq;Ljava/lang/Class;Ljava/lang/String;)V",
                 "ForgeDimensions addBiome (Lyy;)V",
                 "ForgeRegistry registerCraftingHandler (Lcpw/mods/fml/common/ICraftingHandler;)V",
                 "ForgeRegistry registerWorldGenerator (Lcpw/mods/fml/common/IWorldGenerator;)V",

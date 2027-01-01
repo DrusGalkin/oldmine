@@ -17,12 +17,6 @@ public final class RealmiteImport {
         ForgeRegistry.registerBlockAtTile(ore,"realmiteore",164);
         ForgeRegistry.registerBlockAtTile(metal,"realmite",ly.n[42].bb);
         outputs[9]=metal.cm;
-        wn.a().begin(outputs);
-        boolean commit=false;
-        try {
-            Class.forName("xolova.blued00r.divinerpg.misc.ModRecipes",true,mod.getClassLoader())
-                    .getMethod("init").invoke(null);
-            commit=true;
-        } finally { wn.a().finish(commit); }
+        wn.a().publish(outputs);
     }
 }

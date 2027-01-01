@@ -23,7 +23,7 @@ public final class LoaderAgent implements ClassFileTransformer, Opcodes {
             if (name.equals("net/minecraft/client/Minecraft") && m.name.equals("i") && m.desc.equals("()V")) {
                 InsnList tick = new InsnList();
                 tick.add(new VarInsnNode(ALOAD,0));
-                tick.add(new MethodInsnNode(INVOKESTATIC,"AlphaDimensions","tick","(Lnet/minecraft/client/Minecraft;)V"));
+                tick.add(new MethodInsnNode(INVOKESTATIC,"AlphaClient","tick","(Lnet/minecraft/client/Minecraft;)V"));
                 tick.add(new InsnNode(ICONST_1));
                 tick.add(new MethodInsnNode(INVOKESTATIC,"cpw/mods/fml/common/registry/TickRegistry","client","(Z)V"));
                 for (AbstractInsnNode end : code.toArray()) if (end.getOpcode() == RETURN) {

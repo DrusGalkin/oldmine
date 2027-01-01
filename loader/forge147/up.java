@@ -29,6 +29,7 @@ public class up implements AlphaContent.Use {
     }
     public up b(String key) { name = key; return this; }
     public up c(int index) { cl = index; return this; }
+    public int b(int damage) { return cl; }
     public up b(int x, int y) { return c(x + 16 * y); }
     public up e(int durability) { wear = durability; return this; }
     public int m() { return wear; }

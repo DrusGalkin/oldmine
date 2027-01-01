@@ -4,6 +4,11 @@ public class ModTextureAnimation extends bdg {
     private final BufferedImage sheet;
     private final int delay;
     private int tick;
+    public String texture;
+    public ModTextureAnimation(int slot,int atlas,String path,BufferedImage image,int delay) {
+        this(slot,atlas,image,delay);
+        texture=path;
+    }
     public ModTextureAnimation(int slot, int atlas, BufferedImage image, int delay) {
         this(slot,atlas,1,image,delay);
     }

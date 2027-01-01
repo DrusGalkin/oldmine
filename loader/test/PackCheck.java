@@ -32,9 +32,107 @@ public final class PackCheck {
             }
         }
     }
+    private static void registered(String key,int count) {
+        check(Integer.valueOf(count).equals(FourMods.registrations.get(key)),
+                "Unexpected DivineRPG "+key+": "+FourMods.registrations);
+    }
+    private static void tickPlayer(cn world) {
+        dm player=new dm(world);
+        AlphaClient.View view=AlphaClient.view;
+        String[] parts={"Boots","Legs","Body","Head"};
+        for (int step=0;step<6;step++) {
+            if (step>=1 && step<=4)
+                player.b.b[step-1]=new ev(LoaderItems.id("DivineRPG:realmite"+parts[step-1]),1);
+            if (step==5) player.b.b[0]=null;
+            view.sync(world,player,false);
+            for (int i=0;i<4;i++) check(view.armor(i)==(player.b.b[i]==null ? 0 : player.b.b[i].c),"Armor slot "+i);
+            int before=view.speedUpdates();
+            cpw.mods.fml.common.registry.TickRegistry.client(true);
+            cpw.mods.fml.common.registry.TickRegistry.client(false);
+            check(view.speedUpdates()==before+1,"Expected original DivineRPG equipment callback");
+        }
+        view.sync(null,null,true);
+        check(view.armor(3)==0,"Stale player after disconnect");
+        System.out.println("PASS DivineRPG client ticks with empty, partial, full and removed armor");
+    }
+    private static void dimensionProviders(List<String> rows) throws Exception {
+        ClassLoader classes=FourMods.divineClasses;
+        Class<?> manager=classes.loadClass("net.minecraftforge.common.DimensionManager");
+        Class<?> base=classes.loadClass("aaq");
+        Set<Integer> dimensions=new HashSet<>();
+        for (String line:rows) {
+            if (!line.startsWith("Измерение\t")) continue;
+            String[] fields=line.split("\t",-1);
+            int id=Integer.parseInt(fields[1]);
+            Object provider=manager.getMethod("createProviderFor",int.class).invoke(null,id);
+            String name=(String)base.getMethod("l").invoke(provider);
+            base.getMethod("b").invoke(provider);
+            Object biome=base.getMethod("getBiomeGenForCoords",int.class,int.class).invoke(provider,-16,48);
+            check(biome!=null,"Missing biome for "+name);
+            check(base.getField("h").getInt(provider)==id && provider.getClass().getName().equals(fields[3]) &&
+                    name!=null && !name.isEmpty(),"Invalid world provider "+id);
+            dimensions.add(id);
+        }
+        check(dimensions.size()==8,"Dimension provider count");
+        System.out.println("PASS eight DivineRPG dimension providers and biome lookups without opening worlds");
+    }
+    private static void furnaceContainer() throws Exception {
+        ClassLoader classes=FourMods.divineClasses;
+        String base="xolova.blued00r.divinerpg.";
+        Class<?> furnace=classes.loadClass(base+"entities.tileentities.TileEntityCoalStoneFurnace");
+        Class<?> container=classes.loadClass(base+"containers.ContainerCoalStoneFurnace");
+        Class<?> inventory=classes.loadClass("qw"), actor=classes.loadClass("qx");
+        Class<?> stack=classes.loadClass("ur"), tag=classes.loadClass("bq");
+        Object tile=furnace.getConstructor().newInstance();
+        Object player=actor.getConstructor().newInstance();
+        Object bag=inventory.getConstructor(actor).newInstance(player);
+        Object screen=container.getConstructor(inventory,furnace).newInstance(bag,tile);
+        List<?> slots=(List<?>)container.getField("c").get(screen);
+        check(slots.size()==39,"3 furnace slots plus 36 player slots");
+        Object ingots=stack.getConstructor(int.class,int.class,int.class).newInstance(5425,7,0);
+        Class<?> slot=classes.loadClass("sr");
+        check(!(Boolean)slot.getMethod("a",stack).invoke(slots.get(2),ingots),"Writable output");
+        slot.getMethod("c",stack).invoke(slots.get(0),ingots);
+        Object split=furnace.getMethod("a",int.class,int.class).invoke(tile,0,2);
+        check(stack.getField("a").getInt(split)==2,"Furnace inventory split");
+        furnace.getField("furnaceCookTime").setInt(tile,81);
+        furnace.getField("l").setInt(tile,-17);
+        Object data=tag.getConstructor().newInstance();
+        furnace.getMethod("b",tag).invoke(tile,data);
+        Object restored=furnace.getConstructor().newInstance();
+        furnace.getMethod("a",tag).invoke(restored,data);
+        Object saved=furnace.getMethod("a",int.class).invoke(restored,0);
+        check(stack.getField("c").getInt(saved)==5425 && stack.getField("a").getInt(saved)==5,
+                "Original furnace NBT stack");
+        check(furnace.getField("furnaceCookTime").getInt(restored)==81 &&
+                furnace.getField("l").getInt(restored)==-17,"Furnace progress and coordinates");
+        System.out.println("PASS original DivineRPG CoalStoneFurnace container, slot split and NBT round trip");
+    }
     public static void main(String[] args) throws Exception {
         File game=VanillaTweaker.gameDir;
+        LifecycleCheck.run(game);
         FourMods.load(game);
+        registered("classDefinitions",1389);
+        registered("items",617);
+        List<String> records=Files.readAllLines(game.toPath().resolve("divinerpg-registry.tsv"));
+        check(records.size()==1+FourMods.registrations.get("items")+358+145+8,"Registry report size");
+        Set<Integer> exported=new HashSet<>();
+        for (String line:records.subList(1,records.size())) {
+            String[] fields=line.split("\t",-1);
+            check(fields.length==5,"Registry report row");
+            if (!fields[4].isEmpty()) exported.add(Integer.valueOf(fields[4]));
+        }
+        check(exported.size()==13 && exported.containsAll(LoaderItems.groups.get("DivineRPG")),"Alpha exports");
+        System.out.println("PASS catalog and 13 DivineRPG Alpha exports");
+        registered("blocks",358); registered("tiles",58); registered("spawns",148);
+        registered("entities",145); registered("globalIDs",71); registered("dimensions",8);
+        registered("renderers",229); registered("animations",28); registered("itemRenderers",16);
+        registered("liquids",1); registered("gui",1); registered("generators",1);
+        registered("recipes",556); registered("smelting",16);
+        registered("pages",1); registered("achievements",30);
+        System.out.println("PASS DivineRPG client registrations through PostInit");
+        dimensionProviders(records);
+        furnaceContainer();
         cpw.mods.fml.common.registry.TickRegistry.client(true);
         cpw.mods.fml.common.registry.TickRegistry.client(false);
         System.out.println("PASS first client tick callbacks");
@@ -47,6 +145,7 @@ public final class PackCheck {
         Path saves=game.toPath().resolve("saves");
         Tutorial.prepare(saves);
         cn world=new cn(saves.toFile(),"Tutorial",11812010L);
+        tickPlayer(world);
         int x=world.o,y=world.p,z=world.q;
         oa swordSign=(oa)world.b(x+3,y,z-4);
         check("два блока,".equals(swordSign.a[2]),"Incorrect Realmite sword hint");

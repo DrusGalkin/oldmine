@@ -3,16 +3,30 @@ import java.util.*;
 public final class ForgeDimensions {
     private static final Map<Integer,Class<? extends aaq>> providers = new HashMap<>();
     private static final Map<Integer,Integer> dimensions = new HashMap<>();
+    private static final Set<Integer> persistentProviders = new HashSet<>();
     private static final List<yy> biomes = new ArrayList<>();
 
     public static boolean registerProviderType(int id, Class<?> type, boolean keepLoaded) {
-        return id != 0 && providers.putIfAbsent(id, type.asSubclass(aaq.class)) == null;
+        if (id==0 || providers.putIfAbsent(id,type.asSubclass(aaq.class))!=null) return false;
+        if (keepLoaded) persistentProviders.add(id);
+        return true;
+    }
+    public static boolean shouldLoadSpawn(int dimension) {
+        return dimension==0 || persistentProviders.contains(getProviderType(dimension));
     }
     public static void registerDimension(int id, int provider) {
         if (!providers.containsKey(provider) || id == 0 || dimensions.putIfAbsent(id,provider) != null)
             throw new IllegalArgumentException("Invalid dimension " + id);
-        aaq value = createProviderFor(id);
-        AlphaDimensions.register(id, value.getClass().getName(), value.l());
+        if (!ForgeCatalog.active) {
+            aaq value = createProviderFor(id);
+            AlphaDimensions.register(id, value.getClass().getName(), value.l());
+        }
+    }
+    static int size() { return dimensions.size(); }
+    static Map<Integer,Class<?>> dimensionTypes() {
+        Map<Integer,Class<?>> result=new TreeMap<>();
+        dimensions.forEach((id,provider)->result.put(id,providers.get(provider)));
+        return result;
     }
     public static int getProviderType(int id) {
         Integer provider = dimensions.get(id);

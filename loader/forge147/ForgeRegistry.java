@@ -17,12 +17,17 @@ public final class ForgeRegistry {
         handlers.add(handler);
     }
     public static void registerWorldGenerator(cpw.mods.fml.common.IWorldGenerator gen) {
+        if (ForgeCatalog.active) { ForgeCatalog.generators.add(gen); return; }
         AlphaContent.generator((rng, chunk) ->
             gen.generate(rng, chunk.j, chunk.k, new yc(chunk), null, null));
     }
 
     public static void registerModEntity(Class<?> type, String name, int id, Object mod,
                                          int range, int frequency, boolean velocity) throws Exception {
+        if (ForgeCatalog.active) {
+            ForgeCatalog.registerEntity(type,name,id,mod,range,frequency,velocity);
+            return;
+        }
         boolean hostile = qj.class.isAssignableFrom(type);
         if (!hostile && !pe.class.isAssignableFrom(type)) throw new UnsupportedOperationException(type.getName());
         java.lang.reflect.Constructor<? extends md> ctor = type.asSubclass(md.class).getConstructor(yc.class);
@@ -36,6 +41,7 @@ public final class ForgeRegistry {
     }
 
     public static void registerEntityRenderingHandler(Class<?> type, bbv renderer) throws Exception {
+        if (ForgeCatalog.active) { ForgeCatalog.renderers.put(type,renderer); return; }
         if (!entities.containsKey(type) || !(renderer instanceof bcj))
             throw new UnsupportedOperationException("Expected a registered living entity " + type);
         bcj living = (bcj)renderer;
@@ -44,6 +50,7 @@ public final class ForgeRegistry {
     }
 
     public static void registerItem(up item, String name) {
+        if (ForgeCatalog.active) { ForgeCatalog.registerItem(item,name); return; }
         if (!AlphaContent.supportedItem(item.cj,name)) return;
         registerItemAtTile(item, name, AlphaTextures.tile(false, item.getTextureFile(), item.cl));
     }
@@ -102,6 +109,7 @@ public final class ForgeRegistry {
     }
     public static void registerBlock(amq block) { registerBlock(block, block.name); }
     public static void registerBlock(amq block, String name) {
+        if (ForgeCatalog.active) { ForgeCatalog.registerBlock(block,null,name); return; }
         if(AlphaContent.chocolate() && (block instanceof akl || block.getClass().getName().endsWith("Cake"))) {
             AlphaContent.unsupported(block.cm);
             return;
@@ -138,10 +146,14 @@ public final class ForgeRegistry {
     }
     public static void addName(Object object, String label) {
         labels.put(object, label);
+        if (ForgeCatalog.active) return;
         // Older FML mods create items in static initializers and supply only a display name.
         if (object instanceof up && !registered.containsKey(object)) {
             up item = (up) object;
             registerItem(item, item.name == null ? label : item.name);
         }
     }
+    static int names() { return labels.size(); }
+    static String exported(Object object) { return registered.get(object); }
+    static int craftingHandlers() { return handlers.size(); }
 }
