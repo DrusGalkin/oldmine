@@ -1,6 +1,11 @@
 // Keys are the client item fields of the pinned 1.3.0.4 archive.
 final class DivineNames {
     static String name(String key) {
+        String result=name(key,null);
+        if(result==null) throw new IllegalArgumentException(key);
+        return result;
+    }
+    static String name(String key,String fallback) {
         switch (key) {
             case "iceikaDoorItem": return "Дверь Айсики";
             case "snowFlake": return "Снежинка";
@@ -619,7 +624,7 @@ final class DivineNames {
             case "karosStaff": return "Посох Кароса";
             case "heliosisStaff": return "Посох гелиозиса";
             case "arksianeStaff": return "Посох арксиана";
-            default: throw new IllegalArgumentException(key);
+            default: return fallback;
         }
     }
 }

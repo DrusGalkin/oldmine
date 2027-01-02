@@ -71,6 +71,16 @@ public final class AlphaContent {
     }
 
     public interface Shot { void shoot(ev stack,cn world,dm player); }
+    public static void nativeBow(int id,String name,int tile,int wear) {
+        reserveGear(id,name,wear);
+        jg bow=new jg(id-256);
+        bow.aT=wear;
+        bow.a(tile);
+    }
+    public static void material(int id,String name,int tile,int limit) {
+        reserve(id,id,name);
+        new di(id-256) { { aS=limit; aT=0; a(tile); } };
+    }
     public static void food(int id, String name, int tile, int points, boolean always,int limit) {
         if (id<256 || id>=di.c.length || points<0) throw new IllegalArgumentException("Invalid food item");
         reserve(id,id,name);

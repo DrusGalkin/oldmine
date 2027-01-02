@@ -8,7 +8,7 @@ public final class LoaderAgent implements ClassFileTransformer, Opcodes {
     public static void premain(String args, Instrumentation inst) { inst.addTransformer(new LoaderAgent()); }
 
     public byte[] transform(ClassLoader loader, String name, Class<?> previous, ProtectionDomain domain, byte[] input) {
-        if (!"ke".equals(name) && !"ey".equals(name) && !"dw".equals(name) &&
+        if (!"ab".equals(name) && !"jh".equals(name) && !"ke".equals(name) && !"ey".equals(name) && !"dw".equals(name) &&
                 !"nv".equals(name) && !"y".equals(name) && !"bs".equals(name) &&
                 !"dm".equals(name) && !"bi".equals(name) && !"net/minecraft/client/Minecraft".equals(name)) return null;
         if (domain == null || domain.getCodeSource() == null || domain.getCodeSource().getLocation() == null) return null;
@@ -46,6 +46,14 @@ public final class LoaderAgent implements ClassFileTransformer, Opcodes {
             boolean armorFactor = false;
             for (AbstractInsnNode insn : code.toArray()) {
                 int op = insn.getOpcode();
+                if ((name.equals("ab") || name.equals("jh")) && insn instanceof LdcInsnNode &&
+                        "/gui/items.png".equals(((LdcInsnNode)insn).cst)) {
+                    int slot=name.equals("jh") ? 1 : m.desc.startsWith("(Ldx;") ? 10 : 3;
+                    code.insertBefore(insn,new VarInsnNode(ALOAD,slot));
+                    code.set(insn,new MethodInsnNode(INVOKESTATIC,"ItemPages","texture","(Lev;)Ljava/lang/String;"));
+                    changes++;
+                    continue;
+                }
                 if (name.equals("dm") && m.name.equals("a") && m.desc.equals("(Lkh;I)Z")) {
                     if (op == INVOKEVIRTUAL) {
                         MethodInsnNode call = (MethodInsnNode)insn;
@@ -94,7 +102,7 @@ public final class LoaderAgent implements ClassFileTransformer, Opcodes {
                 changes++;
             }
         }
-        if (changes != (name.equals("ey") || name.equals("ke") ? 6 : name.equals("dm") ? 2 : 1)) {
+        if (changes != (name.equals("ey") || name.equals("ke") ? 6 : name.equals("dm") || name.equals("ab") ? 2 : 1)) {
             System.err.println("[OldMine] Unexpected Alpha hook count: " + name + " " + changes);
             return new byte[0];
         }

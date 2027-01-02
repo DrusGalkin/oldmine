@@ -92,6 +92,7 @@ public final class AlphaTextures {
     }
 
     public static InputStream open(Class<?> owner, String path) throws IOException {
+        if (path.startsWith("/oldmine/items-")) return ItemPages.open(path);
         if (skins.containsKey(path)) return new ByteArrayInputStream(skins.get(path));
         InputStream input = System.getProperty("oldmine.pack")!=null ?
                 RealmiteArt.open(owner,path) : owner.getResourceAsStream(path);

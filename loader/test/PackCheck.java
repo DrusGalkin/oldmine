@@ -18,19 +18,24 @@ public final class PackCheck {
         return result;
     }
     private static void icons() throws Exception {
-        Set<Integer> used=new HashSet<>();
-        for(boolean terrain:new boolean[]{true,false}) {
-            try(InputStream in=AlphaTextures.open(ey.class,terrain?"/terrain.png":"/gui/items.png")) {
-                BufferedImage image=ImageIO.read(in);
-                for(int id:LoaderItems.labels.keySet()) if ((id<256)==terrain) {
-                    int slot=terrain ? ly.n[id].bb : new ev(id,1).b();
-                    int alpha=0;
-                    for(int i=0;i<256;i++) alpha|=image.getRGB(slot%16*16+i%16,slot/16*16+i/16)>>>24;
-                    check(alpha!=0,"Empty texture "+id+" slot "+slot);
-                    if(!terrain && id<5000) check(used.add(slot),"Duplicate item icon "+id);
-                }
+        Set<String> used=new HashSet<>();
+        Map<String,BufferedImage> cache=new HashMap<>();
+        for(int id:LoaderItems.labels.keySet()) {
+            ev stack=new ev(id,1);
+            String path=id<256 ? "/terrain.png" : ItemPages.texture(stack);
+            if(!cache.containsKey(path)) try(InputStream in=AlphaTextures.open(ey.class,path)) {
+                cache.put(path,ImageIO.read(in));
             }
+            BufferedImage image=cache.get(path);
+            int slot=id<256 ? ly.n[id].bb : stack.b();
+            int alpha=0;
+            for(int i=0;i<256;i++) alpha|=image.getRGB(slot%16*16+i%16,slot/16*16+i/16)>>>24;
+            check(alpha!=0,"Empty texture "+id+" slot "+slot);
+            if(id>=256) check(used.add(path+":"+slot),"Duplicate item icon "+id);
         }
+        check(cache.size()==5,"Expected terrain, vanilla and three extra sheets");
+        Class.forName("ab");
+        Class.forName("jh");
     }
     private static void registered(String key,int count) {
         check(Integer.valueOf(count).equals(FourMods.registrations.get(key)),
@@ -126,7 +131,7 @@ public final class PackCheck {
     }
     private static void extended(Path game) throws Exception {
         int sample=LoaderItems.id("FixtureBase:sample"), block=LoaderItems.id("FixtureAddon:sampleBlock");
-        check(LoaderItems.labels.size()==61 && sample==12000 && block==115,"New mod IDs");
+        check(LoaderItems.labels.size()==667 && sample==12000 && block==115,"New mod IDs");
         craft(block,1,sample,sample);
         check(AlphaContent.furnace(block)==sample,"Cross-mod smelting");
         icons();
@@ -136,14 +141,14 @@ public final class PackCheck {
         }
         Path saves=game.resolve("extended-saves");
         Tutorial.prepare(saves);
-        cn world=new cn(saves.toFile(),"Tutorial",11812010L);
+        cn world=new cn(saves.toFile(),"Tutorial617",11812010L);
         int n=0;
         for(List<Integer> group:LoaderItems.groups.values()) for(int i=0;i<group.size();i+=27,n++) {
             fe box=(fe)world.b(world.o-8+(n%5)*4,world.p,world.q+5+(n/5)*4);
             check(box.c(0).c==group.get(i),"Extended tutorial row");
         }
-        check(n==7,"Dynamic chest layout");
-        System.out.println("PASS two discovered archives, typed dependency, item, block, texture, crafting, smelting and seven chests");
+        check(n==29,"Dynamic chest layout");
+        System.out.println("PASS two discovered archives, typed dependency, item, block, texture, crafting, smelting and 29 chests");
         Files.createFile(game.resolve("extend.ok"));
     }
     public static void main(String[] args) throws Exception {
@@ -162,11 +167,11 @@ public final class PackCheck {
         Set<Integer> exported=new HashSet<>();
         for (String line:records.subList(1,records.size())) {
             String[] fields=line.split("\t",-1);
-            check(fields.length==5,"Registry report row");
+            check(fields.length==6,"Registry report row");
             if (!fields[4].isEmpty()) exported.add(Integer.valueOf(fields[4]));
         }
-        check(exported.size()==13 && exported.containsAll(LoaderItems.groups.get("DivineRPG")),"Alpha exports");
-        System.out.println("PASS catalog and 13 DivineRPG Alpha exports");
+        check(exported.size()==619 && exported.containsAll(LoaderItems.groups.get("DivineRPG")),"Alpha exports");
+        System.out.println("PASS catalog and 619 DivineRPG Alpha exports");
         registered("blocks",358); registered("tiles",58); registered("spawns",148);
         registered("entities",145); registered("globalIDs",71); registered("dimensions",8);
         registered("renderers",229); registered("animations",28); registered("itemRenderers",16);
@@ -181,13 +186,13 @@ public final class PackCheck {
         System.out.println("PASS first client tick callbacks");
         if (phase.equals("extend")) { extended(game.toPath()); return; }
         boolean write=phase.equals("write");
-        check(LoaderItems.labels.size()==59,"Unexpected content count "+LoaderItems.labels.size());
+        check(LoaderItems.labels.size()==665,"Unexpected content count "+LoaderItems.labels.size());
         icons();
         if (write && Boolean.getBoolean("oldmine.gl")) PackGL.run();
         System.out.println("PASS nonempty icons for all four mods");
         Path saves=game.toPath().resolve("saves");
         Tutorial.prepare(saves);
-        cn world=new cn(saves.toFile(),"Tutorial",11812010L);
+        cn world=new cn(saves.toFile(),"Tutorial617",11812010L);
         tickPlayer(world);
         int x=world.o,y=world.p,z=world.q;
         oa swordSign=(oa)world.b(x+3,y,z-4);
@@ -195,13 +200,13 @@ public final class PackCheck {
         int n=0;
         for(List<Integer> group:LoaderItems.groups.values()) {
             for(int start=0;start<group.size();start+=27) {
-                fe box=(fe)world.b(x-8+4*n++,y,z+5);
+                fe box=(fe)world.b(x-8+4*(n%5),y,z+5+4*(n/5)); n++;
                 for(int i=start;i<Math.min(start+27,group.size());i++)
                     check(box.c(i-start).c==group.get(i),"Tutorial slot "+i);
             }
         }
-        check(n==5,"Tutorial chests");
-        System.out.println("PASS 59 entries in five tutorial chests");
+        check(n==27,"Tutorial chests");
+        System.out.println("PASS 665 entries in 27 tutorial chests");
         ev dirt=craft(103,1,3,3,3,3,3,3,3,3,3);
         craft(3,9,103);
         ev chocolate=craft(3267,2,3268,3268);

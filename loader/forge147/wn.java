@@ -21,21 +21,43 @@ public class wn {
     boolean stageSmelting(int input,ur output,float xp) {
         if (!collecting) return false;
         furnace.add(selected -> {
-            if (selected.contains(output.c)) AlphaRecipes.addSmelting(input,output,xp);
+            if (selected.contains(output.c) && selected.contains(input) && output.damage==0)
+                AlphaRecipes.addSmelting(input,output,xp);
         });
         return true;
     }
     int smeltingCount() { return furnace.size(); }
-    void publish(int[] ids) {
+    private boolean supported(Object[] args,Set<Integer> exported) {
+        for (Object arg:args) {
+            if (arg instanceof String || arg instanceof Character) continue;
+            ur stack=arg instanceof ur ? (ur)arg : arg instanceof amq ? new ur((amq)arg) :
+                    arg instanceof up ? new ur((up)arg) : null;
+            if (stack==null || stack.a!=1 || stack.damage!=0 || stack.d!=null) return false;
+            if (exported.contains(stack.c)) continue;
+            // Never interpret another mod's remapped block as an ingredient.
+            if (stack.c>145 && stack.c<256 || stack.c>341) return false;
+            try { if (AlphaContent.resolve(stack.c)<0) return false; }
+            catch (IllegalArgumentException unknown) { return false; }
+        }
+        return true;
+    }
+    void publish(Set<Integer> outputs) {
         if (!collecting) throw new IllegalStateException("Recipe batch already published");
         collecting=false;
-        Set<Integer> outputs=new HashSet<>();
-        for (int id : ids) outputs.add(id);
+        int published=0;
         for (wp recipe : pending) {
-            if (!outputs.contains(recipe.b().c)) continue;
-            if (recipe instanceof wq) AlphaRecipes.addRecipe(recipe.b(),((wq)recipe).pattern);
-            else AlphaRecipes.addShapelessRecipe(recipe.b(),((wr)recipe).ingredients);
+            if (!outputs.contains(recipe.b().c) || recipe.b().damage!=0 || recipe.b().d!=null) continue;
+            Object[] args=recipe instanceof wq ? ((wq)recipe).pattern : ((wr)recipe).ingredients;
+            if (!supported(args,outputs)) continue;
+            try {
+                if (recipe instanceof wq) AlphaRecipes.addRecipe(recipe.b(),args);
+                else AlphaRecipes.addShapelessRecipe(recipe.b(),args);
+                published++;
+            } catch (IllegalArgumentException unsupported) {
+                System.out.println("[Loader] Skipped recipe "+recipe.b().c+" "+unsupported.getMessage());
+            }
         }
+        System.out.println("[Loader] Published crafting recipes "+published+"/"+pending.size());
         furnace.forEach(action -> action.accept(outputs));
     }
 }

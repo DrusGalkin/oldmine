@@ -104,7 +104,7 @@ public final class ForgeCatalog {
     public static void registerAchievementPage(AchievementPage page) {
         if (pages.putIfAbsent(page.name,page)!=null) throw new IllegalArgumentException(page.name);
     }
-    private static Map<Integer,up> modItems() {
+    static Map<Integer,up> modItems() {
         Map<Integer,up> found=new LinkedHashMap<>();
         for (int id=0;id<up.e.length;id++)
             if (up.e[id]!=null && up.e[id]!=vanillaItems[id]) found.put(id,up.e[id]);
@@ -114,12 +114,13 @@ public final class ForgeCatalog {
         String key=ForgeRegistry.exported(object);
         String alpha=key==null ? "" : Integer.toString(AlphaContent.registeredId(owner,key));
         String label=Objects.toString(name,"").replaceAll("[\\r\\n\\t]"," ");
-        return String.join("\t",kind,Integer.toString(id),label,type.getName(),alpha);
+        return String.join("\t",kind,Integer.toString(id),label,type.getName(),alpha,
+                object instanceof up ? CatalogItems.action(id) : "");
     }
     /** A local diagnostic for identifying content still missing from the Alpha registry. */
     public static List<String> report(String owner) {
         List<String> rows=new ArrayList<>();
-        rows.add("Тип\tID Forge\tИмя\tКласс\tID Alpha");
+        rows.add("Тип\tID Forge\tИмя\tКласс\tID Alpha\tПоведение Alpha");
         modItems().forEach((id,item)->rows.add(row("Предмет",id,itemNames.getOrDefault(id,item.name),
                 item.getClass(),item,owner)));
         blocks.forEach((id,block)->rows.add(row("Блок",id,blockNames.get(id),block.getClass(),block,owner)));

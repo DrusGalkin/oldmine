@@ -6,6 +6,10 @@ import net.minecraft.client.Minecraft;
 
 /** A dedicated save outside the five numbered slots. Build once, then use normal Alpha saves. */
 public final class Tutorial {
+    static String saveName() {
+        return LoaderItems.groups.containsKey("DivineRPG") && LoaderItems.groups.get("DivineRPG").size()>=619
+                ? "Tutorial617" : "Tutorial";
+    }
     public static void click(bh menu, fk button) {
         if (button.d != 3) return;
         Minecraft game = menu.b;
@@ -18,13 +22,13 @@ public final class Tutorial {
         }
         game.a((bh)null);
         game.b = new ia(game);
-        game.b("Tutorial");
+        game.b(saveName());
         game.a((bh)null);
     }
 
     static void prepare(Path saves) throws IOException {
         Files.createDirectories(saves);
-        Path level = saves.resolve("Tutorial");
+        Path level = saves.resolve(saveName());
         if (Files.isRegularFile(level.resolve("level.dat"))) return;
         if (Files.exists(level)) throw new IOException("Incomplete tutorial save: " + level);
         Path staging = Files.createTempDirectory(saves, ".tutorial-");

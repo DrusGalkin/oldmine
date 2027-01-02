@@ -20,7 +20,7 @@ final class LoaderItems {
             if (parts[0].equals("DivineRPG")) {
                 if(parts[1].equals("realmite")) label="Блок реалмита";
                 else if(parts[1].equals("realmiteore")) label="Реалмитовая руда";
-                else label=DivineNames.name(parts[1]);
+                else label=DivineNames.name(parts[1],label);
             }
             labels.put(entry.getValue(),Character.toUpperCase(label.charAt(0))+label.substring(1));
             groups.computeIfAbsent(parts[0],k->new ArrayList<>()).add(entry.getValue());

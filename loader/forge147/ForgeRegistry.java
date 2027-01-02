@@ -155,5 +155,6 @@ public final class ForgeRegistry {
     }
     static int names() { return labels.size(); }
     static String exported(Object object) { return registered.get(object); }
+    static void record(up item,String key) { registered.put(item,key); }
     static int craftingHandlers() { return handlers.size(); }
 }
